@@ -4567,3 +4567,37 @@ body[data-tab="library"] .api-usage-corner {
 .author-kyobo-link:hover {
   text-decoration: underline;
 }
+
+
+/* 20. 북마크 카드 제목(도서 검색) · 저자(저자 검색) 터치 영역 분리 보강 */
+.bookmark-title.bm-tap-link {
+  cursor: pointer;
+  padding: 5px 2px 3px 2px;
+  margin-bottom: 0 !important;
+  border-radius: 6px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.bookmark-author.bm-tap-link {
+  cursor: pointer;
+  padding: 5px 2px 6px 2px;
+  margin-top: 2px !important;
+  border-radius: 6px;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.bookmark-title.bm-tap-link:active,
+.bookmark-author.bm-tap-link:active {
+  background: var(--tag-bg);
+  color: var(--primary);
+}
+
+.bookmark-title,
+.bookmark-author {
+  white-space: normal !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis;
+  word-break: keep-all;
+  line-height: 1.32 !important;
+}

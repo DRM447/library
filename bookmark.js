@@ -1194,20 +1194,234 @@ async function removeBookmark(isbn, skipConfirm = false) {
 
  let activePhotoEditAuthor = '';
 
-async function promptAddFollowedAuthor() {
-  const entered = await showAppPrompt('관심 저자로 추가할 저자 이름을 입력해 주세요.', '', { title: '관심 저자 추가', placeholder: '저자 이름 입력' });
-  if (entered === null) return;
-  const clean = String(entered || '').trim();
-  if (!clean) return;
-  const authors = getFollowedAuthors();
-  if (authors.some(a => String(a).trim().toLowerCase() === clean.toLowerCase())) {
-    showToast(`'${clean}' 저자는 이미 관심 저자에 등록되어 있습니다.`);
-    return;
+let authorPhotoModalMode = 'edit';
+
+function promptAddFollowedAuthor(initialName = '') {
+  const initStr = String(initialName || '').trim();
+  authorPhotoModalMode = 'add';
+  activePhotoEditAuthor = initStr;
+
+  const overlay = document.getElementById('authorPhotoModalOverlay');
+  const titleEl = document.getElementById('authorPhotoModalTitle');
+  const searchInp = document.getElementById('wikiAuthorSearchInput');
+  const urlInp = document.getElementById('customAuthorPhotoUrlInput');
+  const statusEl = document.getElementById('wikiAuthorPhotoStatus');
+  const gridEl = document.getElementById('wikiAuthorPhotoGrid');
+  const secBtn = document.getElementById('authorPhotoResetBtn');
+
+  if (titleEl) titleEl.textContent = '관심 작가 추가';
+  if (searchInp) {
+    searchInp.value = initStr;
+    searchInp.placeholder = '추가할 작가 이름을 입력 후 검색';
   }
-  toggleFollowAuthorByName(clean);
+  if (urlInp) urlInp.value = '';
+  if (secBtn) {
+    secBtn.textContent = '사진 없이 추가';
+    secBtn.classList.remove('danger');
+    secBtn.classList.add('indigo');
+  }
+
+  overlay.classList.add('open');
+  pushModalHistory('authorPhoto');
+  refreshIcons(overlay);
+
+  if (initStr) {
+    searchWikiAuthorCandidates();
+  } else {
+    if (statusEl) statusEl.textContent = '추가할 작가 이름을 입력하고 [검색]을 누르면 사진 후보가 표시됩니다.';
+    if (gridEl) gridEl.innerHTML = '';
+    setTimeout(() => searchInp?.focus(), 40);
+  }
 }
 
-const AUTHOR_PROFILE_CACHE_KEY = 'allbooks_author_profiles_v1';
+function commitAuthorPhotoSelection(photoUrl) {
+  const inputName = String(document.getElementById('wikiAuthorSearchInput')?.value || '').trim();
+  const targetAuthor = (authorPhotoModalMode === 'add')
+    ? (inputName || activePhotoEditAuthor || '').trim()
+    : String(activePhotoEditAuthor || '').trim();
+
+  if (!targetAuthor) {
+    showToast('작가 이름을 먼저 입력해 주세요.', 'error');
+    document.getElementById('wikiAuthorSearchInput')?.focus();
+    return;
+  }
+
+  if (authorPhotoModalMode === 'add') {
+    const list = getFollowedAuthors();
+    const exists = list.some(a => normalizeAuthorKey(a) === normalizeAuthorKey(targetAuthor));
+    if (!exists) {
+      list.unshift(targetAuthor);
+      saveFollowedAuthors(list);
+      refreshAllFollowButtonsUI();
+    }
+    if (photoUrl) saveCustomAuthorPhoto(targetAuthor, photoUrl);
+    const filterInp = document.getElementById('authorsFilterInput');
+    if (filterInp) filterInp.value = '';
+    document.getElementById('authorsFilterClearBtn')?.classList.add('hidden');
+    document.getElementById('authorsQuickAddBar')?.classList.add('hidden');
+    renderBookmarkFollowedAuthors();
+    showToast(
+      exists
+        ? `'${targetAuthor}' 작가 사진을 변경했습니다.`
+        : `'${targetAuthor}' 작가를 관심 작가로 추가했습니다.`,
+      'success'
+    );
+    closeAuthorPhotoModal();
+    if (!exists && typeof checkFollowedAuthorsNewReleases === 'function') {
+      checkFollowedAuthorsNewReleases(true);
+    }
+    return;
+  }
+
+  if (photoUrl) saveCustomAuthorPhoto(targetAuthor, photoUrl);
+  renderBookmarkFollowedAuthors();
+  showToast(`'${targetAuthor}' 사진을 변경했습니다.`, 'success');
+  closeAuthorPhotoModal();
+}
+
+function handleAuthorPhotoSecondaryBtn() {
+  if (authorPhotoModalMode === 'add') {
+    commitAuthorPhotoSelection('');
+  } else {
+    resetAuthorPhotoToDefault();
+  }
+}
+
+
+const AUTHOR_HIDDEN_BOOKS_KEY = 'allbooks_hidden_author_books_v1';
+const AUTHOR_EXCLUDE_KW_KEY = 'allbooks_author_exclude_kw_v1';
+const _authorTidyModeSet = new Set();
+
+function getHiddenAuthorBooksMap() {
+  return safeReadJson(AUTHOR_HIDDEN_BOOKS_KEY, {}) || {};
+}
+
+function getHiddenBooksForAuthor(authorName) {
+  const map = getHiddenAuthorBooksMap();
+  const list = map[String(authorName || '').trim()];
+  return Array.isArray(list) ? list : [];
+}
+
+function setHiddenBooksForAuthor(authorName, list) {
+  const key = String(authorName || '').trim();
+  if (!key) return;
+  const map = getHiddenAuthorBooksMap();
+  if (!list || list.length === 0) delete map[key];
+  else map[key] = list;
+  try { localStorage.setItem(AUTHOR_HIDDEN_BOOKS_KEY, JSON.stringify(map)); } catch (e) {}
+}
+
+function makeAuthorBookKey(bk) {
+  const isbn = String(bk?.isbn || '').trim();
+  if (isbn) return 'isbn:' + isbn;
+  return 'title:' + String(bk?.title || '').trim().toLowerCase();
+}
+
+function hideAuthorRecentBook(ev, authorName, bookKey, bookTitle) {
+  if (ev) ev.stopPropagation();
+  const key = String(authorName || '').trim();
+  if (!key || !bookKey) return;
+  const prev = getHiddenBooksForAuthor(key);
+  if (!prev.includes(bookKey)) {
+    setHiddenBooksForAuthor(key, [...prev, bookKey]);
+  }
+  renderFollowedAuthorsTab(true);
+  showToast(`'${bookTitle || '선택한 도서'}'를 목록에서 숨겼습니다.`, '', {
+    label: '실행 취소',
+    onClick: () => {
+      const cur = getHiddenBooksForAuthor(key).filter(k => k !== bookKey);
+      setHiddenBooksForAuthor(key, cur);
+      renderFollowedAuthorsTab(true);
+      showToast('숨김을 취소했습니다.', 'success');
+    }
+  });
+}
+
+async function restoreHiddenBooksForAuthor(authorName) {
+  const key = String(authorName || '').trim();
+  const hidden = getHiddenBooksForAuthor(key);
+  if (hidden.length === 0) return;
+  const ok = await showAppConfirm(
+    `'${key}' 작가 목록에서 숨긴 도서 ${hidden.length}권을 모두 다시 표시할까요?`,
+    { title: '숨긴 책 복원', okText: '모두 복원' }
+  );
+  if (!ok) return;
+  setHiddenBooksForAuthor(key, []);
+  renderFollowedAuthorsTab(true);
+  showToast(`숨긴 책 ${hidden.length}권을 복원했습니다.`, 'success');
+}
+
+function getAuthorExcludeKeywords(authorName) {
+  const map = safeReadJson(AUTHOR_EXCLUDE_KW_KEY, {}) || {};
+  return String(map[String(authorName || '').trim()] || '').trim();
+}
+
+async function editAuthorExcludeKeywords(authorName) {
+  const key = String(authorName || '').trim();
+  if (!key) return;
+  const cur = getAuthorExcludeKeywords(key);
+  const entered = await showAppPrompt(
+    `'${key}' 동명이인 책을 거를 제외 키워드(출판사·분야 등)를 쉼표로 구분해 입력해 주세요.
+(비우고 확인하면 해제됩니다)`,
+    cur,
+    { title: '동명이인 제외 키워드', placeholder: '예: 법률, 수험서, 헌법' }
+  );
+  if (entered === null) return;
+  const map = safeReadJson(AUTHOR_EXCLUDE_KW_KEY, {}) || {};
+  const clean = String(entered || '').trim();
+  if (clean) map[key] = clean;
+  else delete map[key];
+  try { localStorage.setItem(AUTHOR_EXCLUDE_KW_KEY, JSON.stringify(map)); } catch (e) {}
+  renderFollowedAuthorsTab(true);
+  showToast(clean ? `'${key}' 제외 키워드를 저장했습니다.` : `'${key}' 제외 키워드를 해제했습니다.`, 'success');
+}
+
+function toggleAuthorTidyMode(authorName) {
+  const key = String(authorName || '').trim();
+  if (!key) return;
+  if (_authorTidyModeSet.has(key)) _authorTidyModeSet.delete(key);
+  else _authorTidyModeSet.add(key);
+  renderFollowedAuthorsTab(true);
+}
+
+function filterAndRankAuthorBooks(authorName, rawBooks) {
+  const list = Array.isArray(rawBooks) ? rawBooks : [];
+  const hiddenSet = new Set(getHiddenBooksForAuthor(authorName));
+  const kwRaw = getAuthorExcludeKeywords(authorName);
+  const excludeKws = kwRaw ? kwRaw.split(/[,\s]+/).map(s => s.trim().toLowerCase()).filter(Boolean) : [];
+
+  // 내 서재에 이미 소장/기록된 해당 작가의 출판사 수집 (동명이인보다 우선 노출)
+  const ownedPubs = new Set();
+  if (Array.isArray(myOwnedBooks)) {
+    myOwnedBooks.forEach(b => {
+      const match = typeof hasAuthorOverlap === 'function'
+        ? hasAuthorOverlap(authorName, b.author)
+        : String(b.author || '').includes(authorName);
+      if (match && b.publisher) ownedPubs.add(String(b.publisher).trim().toLowerCase());
+    });
+  }
+
+  const filtered = list.filter(bk => {
+    const bKey = makeAuthorBookKey(bk);
+    if (hiddenSet.has(bKey)) return false;
+    if (excludeKws.length > 0) {
+      const hay = `${bk.title || ''} ${bk.publisher || ''}`.toLowerCase();
+      if (excludeKws.some(kw => hay.includes(kw))) return false;
+    }
+    return true;
+  });
+
+  if (ownedPubs.size > 0) {
+    filtered.sort((a, b) => {
+      const aHit = ownedPubs.has(String(a.publisher || '').trim().toLowerCase()) ? 1 : 0;
+      const bHit = ownedPubs.has(String(b.publisher || '').trim().toLowerCase()) ? 1 : 0;
+      return bHit - aHit;
+    });
+  }
+  return filtered;
+}
+
+const AUTHOR_PROFILE_CACHE_KEY = 'allbooks_author_profiles_v3';
 const AUTHOR_PROFILE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const _inFlightAuthorProfiles = new Set();
 
@@ -1273,6 +1487,37 @@ function clearAuthorsFilterInput() {
   inp?.focus();
 }
 
+function quickAddSearchedAuthor() {
+  const inp = document.getElementById('authorsFilterInput');
+  const raw = String(inp?.value || '').trim();
+  if (!raw) return;
+  if (typeof isAuthorFollowed === 'function' && isAuthorFollowed(raw)) {
+    showToast(`'${raw}' 작가는 이미 구독 중입니다.`, 'info');
+    return;
+  }
+  promptAddFollowedAuthor(raw);
+}
+
+function updateAuthorsQuickAddBar(rawKw, allAuthors) {
+  const bar = document.getElementById('authorsQuickAddBar');
+  if (!bar) return;
+  const kw = String(rawKw || '').trim();
+  if (!kw) {
+    bar.classList.add('hidden');
+    bar.innerHTML = '';
+    return;
+  }
+  const already = (allAuthors || []).some(a => String(a || '').trim().toLowerCase() === kw.toLowerCase());
+  const kyoboUrl = 'https://search.kyobobook.co.kr/search?keyword=' + encodeURIComponent(kw) + '&gbCode=TOT&target=person';
+  bar.classList.remove('hidden');
+  bar.innerHTML = `
+    ${already
+      ? `<span style="font-size:12.5px; color:var(--sec-text);">'${escapeHtml(kw)}' 작가는 이미 구독 중입니다.</span>`
+      : `<button type="button" class="authors-quick-add-btn" onclick="quickAddSearchedAuthor()">+ '${escapeHtml(kw)}' 관심 작가로 구독</button>`}
+    <a href="${kyoboUrl}" target="_blank" rel="noopener" class="authors-quick-kyobo-link">교보 인물검색 ↗</a>
+  `;
+}
+
 function filterFollowedAuthorsTab() {
   const inp = document.getElementById('authorsFilterInput');
   const clearBtn = document.getElementById('authorsFilterClearBtn');
@@ -1319,7 +1564,9 @@ function renderFollowedAuthorsTab(skipFetch = false) {
   const allAuthors = getFollowedAuthors();
   if (typeof syncBottomNavBadges === 'function') syncBottomNavBadges();
 
-  const filterKw = String(document.getElementById('authorsFilterInput')?.value || '').trim().toLowerCase();
+  const rawFilterKw = String(document.getElementById('authorsFilterInput')?.value || '').trim();
+  const filterKw = rawFilterKw.toLowerCase();
+  updateAuthorsQuickAddBar(rawFilterKw, allAuthors);
   const authors = filterKw
     ? allAuthors.filter(a => String(a || '').toLowerCase().includes(filterKw))
     : allAuthors;
@@ -1328,7 +1575,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
     container.innerHTML = `
       <div class="author-empty-state">
         아직 구독 중인 관심 작가가 없어요.<br>
-        우측 상단의 <b>+ 작가 추가</b> 버튼이나 도서 상세 화면에서 좋아하는 작가를 구독해 보세요.
+        우측 상단의 <b>+</b> 버튼이나 위 검색창에서 좋아하는 작가를 바로 구독해 보세요.
       </div>
     `;
     return;
@@ -1350,7 +1597,9 @@ function renderFollowedAuthorsTab(skipFetch = false) {
     const stats = getAuthorOwnedStats(a);
     const profile = getCachedAuthorProfile(a);
     const bioText = profile ? profile.authorBio : '';
-    const recentBooks = profile && Array.isArray(profile.books) ? profile.books.slice(0, 6) : [];
+    const filteredBooks = profile && Array.isArray(profile.books) ? filterAndRankAuthorBooks(a, profile.books) : [];
+    const recentBooks = filteredBooks.slice(0, 6);
+    const isTidy = _authorTidyModeSet.has(a);
 
     const bioHtml = profile
       ? (bioText
@@ -1366,8 +1615,13 @@ function renderFollowedAuthorsTab(skipFetch = false) {
         const safeT = escapeHtml(bTitle).replace(/'/g, "\'");
         const safeI = escapeHtml(bIsbn).replace(/'/g, "\'");
         const coverSrc = bk.cover || (typeof NO_COVER_SVG !== 'undefined' ? NO_COVER_SVG : '');
+        const bKey = escapeHtml(makeAuthorBookKey(bk)).replace(/'/g, "\\'");
+        const hideBtnHtml = isTidy
+          ? `<button type="button" class="author-recent-hide-btn" onclick="hideAuthorRecentBook(event, '${safe}', '${bKey}', '${safeT}')" title="이 책 숨기기" aria-label="이 책 숨기기">×</button>`
+          : '';
         return `
-          <div class="author-recent-book" onclick="openAuthorRecentBook('${safeT}', '${safeI}')" title="${escapeHtml(bTitle)}">
+          <div class="author-recent-book author-recent-book-wrap" onclick="openAuthorRecentBook('${safeT}', '${safeI}')" title="${escapeHtml(bTitle)}">
+            ${hideBtnHtml}
             <img class="author-recent-cover" src="${escapeHtml(coverSrc)}" alt="${escapeHtml(bTitle)}" loading="lazy" onerror="this.onerror=null;this.src=NO_COVER_SVG">
             <span class="author-recent-title">${escapeHtml(bTitle)}</span>
             ${bk.pubYear ? `<span class="author-recent-year">${escapeHtml(String(bk.pubYear).slice(0, 4))}</span>` : ''}
@@ -1378,7 +1632,9 @@ function renderFollowedAuthorsTab(skipFetch = false) {
         <div class="author-recent-section">
           <div class="author-recent-label">
             <span>최근 출간작</span>
-            <span style="color:var(--primary); cursor:pointer;" onclick="searchFollowedAuthorFromBookmark('${safe}')">전체 검색 ↗</span>
+            ${isTidy
+              ? `<button type="button" class="author-tidy-done-btn" onclick="toggleAuthorTidyMode('${safe}')">정리 완료</button>`
+              : `<span style="color:var(--primary); cursor:pointer;" onclick="searchFollowedAuthorFromBookmark('${safe}')">전체 검색 ↗</span>`}
           </div>
           <div class="author-recent-scroll">${itemsHtml}</div>
         </div>
@@ -1454,6 +1710,13 @@ function openFollowedAuthorMorePopover(ev, authorName) {
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openAuthorPhotoModal('${safe}');">
       <span>사진 교체하기</span>
     </button>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorTidyMode('${safe}');">
+      <span>${_authorTidyModeSet.has(authorName) ? '동명이인 정리 끝내기' : '동명이인 책 정리'}</span>
+    </button>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); editAuthorExcludeKeywords('${safe}');">
+      <span>제외 키워드 설정</span>
+    </button>
+    ${getHiddenBooksForAuthor(authorName).length > 0 ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); restoreHiddenBooksForAuthor('${safe}');"><span>숨긴 책 ${getHiddenBooksForAuthor(authorName).length}권 복원</span></button>` : ''}
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); toggleFollowAuthorByName('${safe}');">
       <span>구독 해제</span>
@@ -1465,14 +1728,24 @@ function openFollowedAuthorMorePopover(ev, authorName) {
 }
 
 function openAuthorPhotoModal(authorName) {
+  authorPhotoModalMode = 'edit';
   activePhotoEditAuthor = String(authorName || '').trim();
   if (!activePhotoEditAuthor) return;
   const overlay = document.getElementById('authorPhotoModalOverlay');
   const titleEl = document.getElementById('authorPhotoModalTitle');
   const searchInp = document.getElementById('wikiAuthorSearchInput');
   const urlInp = document.getElementById('customAuthorPhotoUrlInput');
+  const secBtn = document.getElementById('authorPhotoResetBtn');
   if (titleEl) titleEl.innerHTML = `${escapeHtml(activePhotoEditAuthor)} 사진 교체`;
-  if (searchInp) searchInp.value = activePhotoEditAuthor;
+  if (searchInp) {
+    searchInp.value = activePhotoEditAuthor;
+    searchInp.placeholder = '저자 이름 또는 검색어 (예: 닐 슈빈)';
+  }
+  if (secBtn) {
+    secBtn.textContent = '초기화';
+    secBtn.classList.remove('indigo');
+    secBtn.classList.add('danger');
+  }
   if (urlInp) urlInp.value = getCustomAuthorPhoto(activePhotoEditAuthor) || '';
   overlay.classList.add('open');
   pushModalHistory('authorPhoto');
@@ -1484,6 +1757,7 @@ function closeAuthorPhotoModal() {
   document.getElementById('authorPhotoModalOverlay')?.classList.remove('open');
   popModalHistory('authorPhoto');
   activePhotoEditAuthor = '';
+  authorPhotoModalMode = 'edit';
 }
 
 function isTitleRelevantToQuery(title, query) {
@@ -1625,6 +1899,7 @@ async function searchWikiAuthorCandidates() {
   const namuLinkEl = document.getElementById('namuwikiAuthorSearchLink');
   const googleLinkEl = document.getElementById('googleImgSearchLink');
   if (!rawQ || !statusEl || !gridEl) return;
+  if (authorPhotoModalMode === 'add') activePhotoEditAuthor = rawQ;
 
   const hasCustomHint = /(사진|얼굴|인물|인터뷰|프로필|강연|portrait|photo|face|author|writer)/i.test(rawQ);
   if (kyoboLinkEl) {
@@ -1746,11 +2021,8 @@ async function searchWikiAuthorCandidates() {
       const idx = Number(el.getAttribute('data-wiki-idx'));
       el.addEventListener('click', () => {
         const picked = candidates[idx];
-        if (!picked || !activePhotoEditAuthor) return;
-        saveCustomAuthorPhoto(activePhotoEditAuthor, picked.photoUrl);
-        renderBookmarkFollowedAuthors();
-        showToast(`'${activePhotoEditAuthor}' 사진을 변경했습니다.`, 'success');
-        closeAuthorPhotoModal();
+        if (!picked) return;
+        commitAuthorPhotoSelection(picked.photoUrl);
       });
     });
   } catch (e) {
@@ -1760,16 +2032,12 @@ async function searchWikiAuthorCandidates() {
 }
 
 function applyCustomAuthorPhotoUrl() {
-  if (!activePhotoEditAuthor) return;
   const val = (document.getElementById('customAuthorPhotoUrlInput')?.value || '').trim();
   if (!val || !/^https?:\/\//i.test(val)) {
     showToast('올바른 이미지 URL(http/https)을 입력해 주세요.', 'error');
     return;
   }
-  saveCustomAuthorPhoto(activePhotoEditAuthor, val);
-  renderBookmarkFollowedAuthors();
-  showToast(`'${activePhotoEditAuthor}' 사진을 변경했습니다.`, 'success');
-  closeAuthorPhotoModal();
+  commitAuthorPhotoSelection(val);
 }
 
 function triggerAuthorPhotoFileUpload() {
@@ -1781,8 +2049,13 @@ function triggerAuthorPhotoFileUpload() {
 
 async function handleAuthorPhotoFileSelect(event) {
   const file = event?.target?.files?.[0];
-  if (!file || !activePhotoEditAuthor) return;
-  const authorTarget = activePhotoEditAuthor;
+  const authorTarget = (authorPhotoModalMode === 'add')
+    ? String(document.getElementById('wikiAuthorSearchInput')?.value || activePhotoEditAuthor || '').trim()
+    : String(activePhotoEditAuthor || '').trim();
+  if (!file || !authorTarget) {
+    if (file && !authorTarget) showToast('작가 이름을 먼저 입력해 주세요.', 'error');
+    return;
+  }
   try {
     const compressed = await compressCoverImageFile(file);
     let finalUrl = compressed;
@@ -1794,10 +2067,7 @@ async function handleAuthorPhotoFileSelect(event) {
       });
       if (res && res.status === 'ok' && res.url) finalUrl = res.url;
     } catch (e) {}
-    saveCustomAuthorPhoto(authorTarget, finalUrl);
-    renderBookmarkFollowedAuthors();
-    showToast(`'${authorTarget}' 사진을 변경했습니다.`, 'success');
-    closeAuthorPhotoModal();
+    commitAuthorPhotoSelection(finalUrl);
   } catch (err) {
     showToast(err?.message || '사진 처리에 실패했습니다.', 'error');
   } finally {

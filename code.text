@@ -751,11 +751,13 @@ function lookupAuthorBooksFromKakao_(author) {
   const out = [];
   docs.forEach(d => {
     const rawAuthors = Array.isArray(d.authors) ? d.authors : [String(d.authors || '')];
-    // 주 저자(authors) 배열에 정확히 일치하는 이름이 있는 경우만 허용 (역자·부분일치·동명이인 오탐 축소)
+    // 주 저자(authors) 배열에 정확히 일치하는 이름이 있는 경우만 허용 + 단체 공저(4인 이상)·큰글자 중복·수험서 노이즈 필터링
+    if (rawAuthors.length >= 4) return;
     const exactMatch = rawAuthors.some(a => normPerson(a) === targetKey);
     if (!exactMatch) return;
     const base = parseKakaoDocBase_(d, '');
     if (!base.title) return;
+    if (/(큰글자도서|큰글자책|큰글씨책|기출문제집|수험서|모의고사|필기시험|자격증)/.test(base.title)) return;
     const key = normalizeTitleForDup(base.title);
     if (key && seen[key]) return;
     if (key) seen[key] = true;
@@ -1126,11 +1128,11 @@ function doGet(e) {
   if (action === 'authorProfile') {
     const authorName = String(params.author || '').trim();
     if (!authorName) return jsonResponse({ status: 'ok', author: '', authorBio: '', books: [] });
-    const pfKey = makeCacheKey_('apf', authorName);
+    const pfKey = makeCacheKey_('apf3', authorName);
     const cachedPf = getScriptCacheJson_(pfKey);
     if (cachedPf) return jsonResponse({ status: 'ok', author: authorName, authorBio: cachedPf.authorBio || '', books: cachedPf.books || [] });
 
-    const aKey = makeCacheKey_('ab', authorName);
+    const aKey = makeCacheKey_('ab2', authorName);
     let books = getScriptCacheJson_(aKey);
     if (!books) {
       books = lookupAuthorBooksFromKakao_(authorName);
@@ -1147,6 +1149,23 @@ function doGet(e) {
         authorBio = extras.authorBio;
         break;
       }
+    }
+    if (!authorBio) {
+      try {
+        const wikiUrl = 'https://ko.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(authorName);
+        const wRes = UrlFetchApp.fetch(wikiUrl, {
+          method: 'get',
+          muteHttpExceptions: true,
+          followRedirects: true,
+          headers: { 'User-Agent': 'AllBooksApp/1.0' }
+        });
+        if (wRes.getResponseCode() === 200) {
+          const wData = JSON.parse(wRes.getContentText('UTF-8') || '{}');
+          if (wData && wData.type !== 'disambiguation' && wData.extract) {
+            authorBio = String(wData.extract).trim();
+          }
+        }
+      } catch (wikiErr) {}
     }
     const slimBooks = books.slice(0, 8);
     setScriptCacheJson_(pfKey, { authorBio: authorBio, books: slimBooks }, SCRIPT_CACHE_TTL_SEC);

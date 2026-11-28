@@ -3624,13 +3624,10 @@ body[data-tab="library"] .app-footer {
 }
 
 /* 2. 44x44px 터치 타겟 확장 (시각적 크기 유지 + 히트 영역 보강) */
-.search-clear-btn,
 .mylib-card-more-btn,
 .mylib-ghost-icon-btn,
 .owned-title-store-icon,
-.owned-cover-clear-btn,
 #bookmarkBtn,
-.bm-more-btn,
 .barcode-icon-btn,
 .mylib-filter-toggle-btn,
 .mylib-inline-sync-btn {
@@ -4177,4 +4174,327 @@ body[data-tab="authors"] #tabBrandCorner {
   color: var(--sec-text);
   font-size: 14px;
   line-height: 1.6;
+}
+
+
+/* 13. 상단 All Books 로고 가운데 정렬 · 탭 타이틀 좌측 정렬 · 겹침 해소 */
+body[data-tab="authors"] .api-usage-corner,
+body[data-tab="bookmark"] .api-usage-corner,
+body[data-tab="library"] .api-usage-corner {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  top: 13px !important;
+}
+.app-tab-authors,
+.app-tab-bookmark,
+.app-tab-library {
+  padding-top: 44px !important;
+}
+.app-tab-view .mylib-header {
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 4px 2px 10px 2px !important;
+  min-height: 38px;
+}
+.app-tab-view .mylib-header-title {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+.app-tab-view .mylib-header-actions {
+  position: static !important;
+  transform: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.app-nav-btn[data-nav="authors"].active .nav-heart-svg {
+  fill: currentColor;
+}
+
+/* 14. 교보문고 스타일 관심 작가 빠른 구독/인물검색 바 */
+.authors-quick-add-bar {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.authors-quick-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 2px;
+  text-align: left;
+}
+.authors-quick-kyobo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sec-text);
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.authors-quick-kyobo-link:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+
+/* 15. 미니멀 도서관 · 자치구 알약 칩 섹션 (#linksCard) */
+.clean-links-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+#linksCard .link-group {
+  margin-bottom: 0;
+}
+#linksCard .link-group-title {
+  font-size: 14px !important;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 9px !important;
+  letter-spacing: -0.02em;
+}
+.clean-chip-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.clean-link-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+.clean-link-chip:hover,
+.clean-link-chip:active {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+.clean-link-chip:active {
+  transform: scale(0.97);
+}
+.clean-link-chip.district-chip {
+  padding: 0 14px;
+}
+.clean-link-chip.muted-chip {
+  background: transparent;
+  color: #64748b;
+  border-style: dashed;
+}
+.chip-brand-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+.clean-hidden-districts {
+  margin-top: 10px;
+}
+.clean-hidden-districts summary {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sec-text);
+  cursor: pointer;
+  padding: 4px 2px;
+  user-select: none;
+}
+:root[data-theme="dark"] .clean-link-chip {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+:root[data-theme="dark"] .clean-link-chip:hover,
+:root[data-theme="dark"] .clean-link-chip:active {
+  background: rgba(79, 70, 229, 0.22);
+  border-color: #6366f1;
+  color: #c7d2fe;
+}
+:root[data-theme="dark"] .clean-link-chip.muted-chip {
+  background: transparent;
+  color: #94a3b8;
+  border-color: #475569;
+}
+
+
+/* 16. 서지 정보 라벨을 필터 라벨과 동일한 크기·너비로 정렬 (알라딘 이동 제거) */
+.owned-meta-key {
+  width: 46px !important;
+  min-width: 46px !important;
+  padding: 6px 4px 6px 8px !important;
+  font-size: 10.5px !important;
+  cursor: default !important;
+}
+
+
+/* =========================================================
+ * 17. 더스티 슬레이트 블루 (#4A6278) 메인 컬러 + 검색 버튼 슬림화
+ * ========================================================= */
+:root {
+  --primary: #4A6278;
+  --primary-hover: #3B5063;
+  --tag-bg: #E8EEF3;
+  --tag-text: #3B5063;
+}
+:root[data-theme="dark"] {
+  --primary: #89A9C5;
+  --primary-hover: #A4C0D8;
+  --tag-bg: #1E2E3E;
+  --tag-text: #BAE6FD;
+}
+
+/* 검색창 돋보기 버튼: 크고 쨍한 사각 박스 → 작고 차분한 소프트 아이콘 버튼 */
+.search-box {
+  align-items: center;
+  gap: 6px !important;
+}
+.search-btn {
+  width: 38px !important;
+  min-width: 38px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+  background: #E8EEF3 !important;
+  color: #4A6278 !important;
+  border: 1px solid #D5E0EA !important;
+  box-shadow: none !important;
+  flex-shrink: 0;
+}
+.search-btn:hover,
+.search-btn:active {
+  background: #DCE6EF !important;
+  color: #2E4050 !important;
+}
+.search-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+}
+:root[data-theme="dark"] .search-btn {
+  background: #1E2E3E !important;
+  color: #BAE6FD !important;
+  border-color: #334E68 !important;
+}
+
+/* 하단 5탭 바: 쨍한 인디고 제거 → 더스티 슬레이트 블루 톤다운 */
+.app-nav-btn.active {
+  color: #4A6278 !important;
+}
+.app-nav-badge {
+  background: #4A6278 !important;
+  color: #ffffff !important;
+}
+.app-nav-add-pill {
+  background: #4A6278 !important;
+  box-shadow: 0 3px 8px rgba(74, 98, 120, 0.24) !important;
+  width: 40px !important;
+  height: 30px !important;
+}
+:root[data-theme="dark"] .app-nav-btn.active {
+  color: #93C5FD !important;
+}
+:root[data-theme="dark"] .app-nav-badge {
+  background: #3B556E !important;
+  color: #F1F5F9 !important;
+}
+:root[data-theme="dark"] .app-nav-add-pill {
+  background: #4A6278 !important;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* 도서관 알약 칩 호버·활성 컬러도 더스티 블루로 통일 */
+.clean-link-chip:hover,
+.clean-link-chip:active {
+  background: #E8EEF3 !important;
+  border-color: #B8C9D9 !important;
+  color: #3B5063 !important;
+}
+:root[data-theme="dark"] .clean-link-chip:hover,
+:root[data-theme="dark"] .clean-link-chip:active {
+  background: rgba(74, 98, 120, 0.28) !important;
+  border-color: #6B89A4 !important;
+  color: #E2EEF7 !important;
+}
+
+/* 저장·확인 기본 버튼 톤다운 */
+.memo-btn-save:not(.green) {
+  background: #4A6278 !important;
+  border-color: #4A6278 !important;
+}
+.memo-btn-save:not(.green):hover {
+  background: #3B5063 !important;
+}
+
+/* 18. 관심 작가 동명이인 정리 모드 UI */
+.author-recent-book-wrap {
+  position: relative;
+}
+.author-recent-hide-btn {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 5;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: #334155;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+}
+.author-recent-hide-btn::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+}
+.author-tidy-done-btn {
+  border: none;
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
 }

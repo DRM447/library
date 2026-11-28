@@ -9,10 +9,10 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=158">
+  <link rel="stylesheet" href="styles.css?v=163">
 </head>
 <body data-tab="home">
 
@@ -33,10 +33,7 @@
 
   <div class="barcode-corner">
     <button type="button" id="themeToggleBtn" class="barcode-icon-btn" onclick="toggleAppTheme()" title="다크 모드 전환" aria-label="다크 모드 전환">
-      <i data-lucide="moon" size="16"></i>
-    </button>
-    <button type="button" id="fullscreenToggleBtn" class="barcode-icon-btn" onclick="toggleAppFullscreen()" title="전체화면 전환" aria-label="전체화면 전환">
-      <i data-lucide="maximize" size="17"></i>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
     </button>
   </div>
 
@@ -160,56 +157,55 @@
       </div>
 
       <div id="linksCard" class="card hidden">
-        <div class="links-container" style="border-top: none; padding-top: 0;">
+        <div class="links-container clean-links-wrap" style="border-top: none; padding-top: 0;">
 
           <div class="link-group">
             <div class="link-group-title">즐겨찾는 도서관</div>
-            <div class="link-grid ebook-icon-grid">
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://www.millie.co.kr/v3/search/result/{kw}" target="_blank" rel="noopener" title="밀리의 서재" aria-label="밀리의 서재"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="millie" class="site-logo" alt="밀리의 서재"><span class="lib-pill-label">밀리</span></a>
-              <a href="#" class="link-pill icon-only-pill color-used dynamic-link" data-template="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Used&KeyWord={kw}&OutStock=0&ViewType=Detail&KeyFullWord={kw}&KeyLastWord={kw}&CategorySearch=&chkKeyTitle=&chkKeyAuthor=&chkKeyPublisher=&chkKeyISBN=&chkKeyTag=&chkKeyTOC=&chkKeySubject=" target="_blank" rel="noopener" title="알라딘 중고" aria-label="알라딘 중고"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin_used" class="site-logo" alt="알라딘 중고"><span class="lib-pill-label">알라딘중고</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://elib.seoul.go.kr/contents/search/content?t=EB&k={kw}" target="_blank" rel="noopener" title="서울시 전자도서관" aria-label="서울시 전자도서관"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="seoul_lib" class="site-logo" alt="서울시 전자도서관"><span class="lib-pill-label">서울전자</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://e-lib.sen.go.kr/contents/search?type=&searchOpt=0&searchKeyword={kw}" target="_blank" rel="noopener" title="서울교육청 도서관" aria-label="서울교육청 도서관"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="seoul_edu" class="site-logo" alt="서울교육청 도서관"><span class="lib-pill-label">서울교육청</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://lib.ewha.ac.kr/searchA/ebz?st=KWRD&si=TOTAL&q={kw}" target="_blank" rel="noopener" title="이화여대 전자도서관" aria-label="이화여대 전자도서관"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="ewha" class="site-logo" alt="이화여대 전자도서관"><span class="lib-pill-label">이화여대</span></a>
+            <div class="clean-chip-flow">
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://www.millie.co.kr/v3/search/result/{kw}" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="millie" class="chip-brand-icon" alt=""><span>밀리의 서재</span></a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Used&KeyWord={kw}&OutStock=0&ViewType=Detail&KeyFullWord={kw}&KeyLastWord={kw}&CategorySearch=&chkKeyTitle=&chkKeyAuthor=&chkKeyPublisher=&chkKeyISBN=&chkKeyTag=&chkKeyTOC=&chkKeySubject=" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin_used" class="chip-brand-icon" alt=""><span>알라딘 중고</span></a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://elib.seoul.go.kr/contents/search/content?t=EB&k={kw}" target="_blank" rel="noopener"><span>서울시 전자도서관</span></a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://e-lib.sen.go.kr/contents/search?type=&searchOpt=0&searchKeyword={kw}" target="_blank" rel="noopener"><span>서울교육청</span></a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://lib.ewha.ac.kr/searchA/ebz?st=KWRD&si=TOTAL&q={kw}" target="_blank" rel="noopener"><span>이화여대</span></a>
             </div>
           </div>
 
           <div class="link-group">
             <div class="link-group-title">서울시 자치구 전자도서관</div>
-            <div class="link-grid ebook-icon-grid">
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ydplib.dkyobobook.co.kr/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="영등포구" aria-label="영등포구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yeongdeungpo" class="site-logo" alt="영등포구"><span class="lib-pill-label">영등포</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://splib.dkyobobook.co.kr/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="송파구" aria-label="송파구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="songpa" class="site-logo" alt="송파구"><span class="lib-pill-label">송파</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://gdlib.dkyobobook.co.kr/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener" title="강동구A" aria-label="강동구A"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="gangdong_a" class="site-logo" alt="강동구A"><span class="lib-pill-label">강동A</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.jungnanglib.seoul.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="중랑구" aria-label="중랑구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="jungnang" class="site-logo" alt="중랑구"><span class="lib-pill-label">중랑</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://e-book.l4d.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="동대문구" aria-label="동대문구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="dongdaemun" class="site-logo" alt="동대문구"><span class="lib-pill-label">동대문</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://elibrary.sblib.seoul.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="성북구" aria-label="성북구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="seongbuk" class="site-logo" alt="성북구"><span class="lib-pill-label">성북</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://e-lib.gwanak.go.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener" title="관악구" aria-label="관악구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="gwanak" class="site-logo" alt="관악구"><span class="lib-pill-label">관악</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.yslibrary.or.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener" title="용산구" aria-label="용산구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yongsan" class="site-logo" alt="용산구"><span class="lib-pill-label">용산</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.gdlibrary.or.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener" title="강동구B" aria-label="강동구B"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="gangdong_b" class="site-logo" alt="강동구B"><span class="lib-pill-label">강동B</span></a>
-              <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://eb.nowonlib.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="노원구" aria-label="노원구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="nowon" class="site-logo" alt="노원구"><span class="lib-pill-label">노원</span></a>
-
-              <details class="hidden-districts">
-                <summary>미가입 자치구 펼치기</summary>
-                <div class="link-grid ebook-icon-grid" style="margin-top: 8px;">
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.mapo.go.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener" title="마포구" aria-label="마포구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="mapo" class="site-logo" alt="마포구"><span class="lib-pill-label">마포</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://elib.dobong.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="도봉구" aria-label="도봉구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="dobong" class="site-logo" alt="도봉구"><span class="lib-pill-label">도봉</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.gangseo.seoul.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener" title="강서구" aria-label="강서구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="gangseo" class="site-logo" alt="강서구"><span class="lib-pill-label">강서</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://elib.jongno.go.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener" title="종로구" aria-label="종로구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="jongno" class="site-logo" alt="종로구"><span class="lib-pill-label">종로</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.dongjak.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="동작구" aria-label="동작구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="dongjak" class="site-logo" alt="동작구"><span class="lib-pill-label">동작</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://elib.geumcheonlib.seoul.kr/FxLibrary/m/product/search/?searchstr={kw}" target="_blank" rel="noopener" title="금천구" aria-label="금천구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="geumcheon" class="site-logo" alt="금천구"><span class="lib-pill-label">금천</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.guro.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="구로구" aria-label="구로구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="guro" class="site-logo" alt="구로구"><span class="lib-pill-label">구로</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.junggulib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="중구" aria-label="중구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="junggu" class="site-logo" alt="중구"><span class="lib-pill-label">중구</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.yangcheon.or.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener" title="양천구" aria-label="양천구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yangcheon" class="site-logo" alt="양천구"><span class="lib-pill-label">양천</span></a>
-                  <a href="#" class="link-pill icon-only-pill color-lib dynamic-link" data-template="https://ebook.gblib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener" title="강북구" aria-label="강북구"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="gangbuk" class="site-logo" alt="강북구"><span class="lib-pill-label">강북</span></a>
-                </div>
-              </details>
+            <div class="clean-chip-flow">
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ydplib.dkyobobook.co.kr/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">영등포</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://splib.dkyobobook.co.kr/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">송파</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://gdlib.dkyobobook.co.kr/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">강동A</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ebook.jungnanglib.seoul.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">중랑</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://e-book.l4d.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">동대문</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://elibrary.sblib.seoul.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">성북</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://e-lib.gwanak.go.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">관악</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ebook.yslibrary.or.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">용산</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ebook.gdlibrary.or.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">강동B</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://eb.nowonlib.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">노원</a>
             </div>
+            <details class="hidden-districts clean-hidden-districts">
+              <summary>미가입 자치구 10곳 더보기</summary>
+              <div class="clean-chip-flow" style="margin-top: 8px;">
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.mapo.go.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">마포</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.dobong.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">도봉</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.gangseo.seoul.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">강서</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.jongno.go.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">종로</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.dongjak.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">동작</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.geumcheonlib.seoul.kr/FxLibrary/m/product/search/?searchstr={kw}" target="_blank" rel="noopener">금천</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.guro.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">구로</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.junggulib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">중구</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.yangcheon.or.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">양천</a>
+                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.gblib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">강북</a>
+              </div>
+            </details>
           </div>
 
           <div class="link-group">
             <div class="link-group-title">그 외</div>
-            <div class="link-grid ebook-icon-grid">
-              <a href="#" class="link-pill icon-only-pill color-store dynamic-link" data-template="https://play.google.com/store/search?q={kw}&c=books&hl=ko" target="_blank" rel="noopener" title="구글 플레이북" aria-label="구글 플레이북"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="googleplaybook" class="site-logo" alt="구글 플레이북"><span class="lib-pill-label">플레이북</span></a>
-              <a href="#" class="link-pill icon-only-pill color-free dynamic-link" data-template="https://archive.org/search?query={kw}&and%5B%5D=mediatype%3A%22texts%22" target="_blank" rel="noopener" title="인터넷 아카이브" aria-label="인터넷 아카이브"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="internetarchive" class="site-logo" alt="인터넷 아카이브"><span class="lib-pill-label">아카이브</span></a>
+            <div class="clean-chip-flow">
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://play.google.com/store/search?q={kw}&c=books&hl=ko" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="googleplaybook" class="chip-brand-icon" alt=""><span>구글 플레이북</span></a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://archive.org/search?query={kw}&and%5B%5D=mediatype%3A%22texts%22" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="internetarchive" class="chip-brand-icon" alt=""><span>인터넷 아카이브</span></a>
             </div>
           </div>
         </div>
@@ -249,9 +245,6 @@
 
     </div>
   </div>
-  <footer class="app-footer" aria-label="API 사용량 및 앱 정보">
-    <span id="apiUsagePill" class="api-usage-pill" title="오늘 정보나루 API 사용량">API 0/500</span>
-  </footer>
   </main>
 
   <!-- 좌측 하단: 내 북마크 FAB -->
@@ -264,15 +257,18 @@
     <div class="bookmark-modal-box">
       <div class="mylib-header authors-tab-header">
         <h3 class="mylib-header-title" style="color:#be123c;">관심 작가</h3>
-        <button type="button" class="authors-add-pill-btn" onclick="promptAddFollowedAuthor()" title="관심 작가 추가" aria-label="관심 작가 추가">
-          <i data-lucide="plus" size="15"></i><span>작가 추가</span>
-        </button>
+        <div class="mylib-header-actions">
+          <button type="button" class="mylib-ghost-icon-btn" onclick="promptAddFollowedAuthor()" title="관심 작가 추가" aria-label="관심 작가 추가">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          </button>
+        </div>
       </div>
       <div class="authors-search-bar">
         <div class="search-input-wrap">
-          <input type="text" id="authorsFilterInput" class="mylib-search-input" placeholder="관심 작가 이름으로 찾기" oninput="filterFollowedAuthorsTab()">
+          <input type="text" id="authorsFilterInput" class="mylib-search-input" placeholder="작가 이름 검색 또는 새 관심 작가 추가" oninput="filterFollowedAuthorsTab()" onkeydown="if(event.key==='Enter'){event.preventDefault(); quickAddSearchedAuthor();}">
           <button type="button" id="authorsFilterClearBtn" class="search-clear-btn hidden" onclick="clearAuthorsFilterInput()" title="검색어 지우기" aria-label="검색어 지우기"><i data-lucide="x" size="13"></i></button>
         </div>
+        <div id="authorsQuickAddBar" class="authors-quick-add-bar hidden"></div>
       </div>
       <div id="authorsTabContent" class="authors-profile-grid"></div>
     </div>
@@ -331,7 +327,7 @@
             <span style="display:inline-flex; align-items:center; gap:4px;">사진 첨부하기</span>
           </button>
           <input type="file" id="authorPhotoFileInput" accept="image/*" class="hidden" onchange="handleAuthorPhotoFileSelect(event)">
-          <button type="button" class="owned-chip-btn danger" onclick="resetAuthorPhotoToDefault()">초기화</button>
+          <button type="button" id="authorPhotoResetBtn" class="owned-chip-btn danger" onclick="handleAuthorPhotoSecondaryBtn()">초기화</button>
         </div>
       </div>
     </div>
@@ -734,6 +730,61 @@
         <div id="ownedBookCandidatesList" class="owned-cand-scroll"></div>
       </div>
 
+      <!-- 출간일 · 분류 · ISBN · 출판사 · 저자 · 저자 외 -->
+      <div class="owned-meta-table">
+        <div class="owned-meta-row">
+          <div class="owned-meta-key">출간일</div>
+          <div class="owned-meta-val-wrap">
+            <button type="button" id="ownedMetaBtn_pubYear" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('pubYear')"></button>
+            <input type="text" id="ownedInputPubYear" class="owned-meta-inline-input hidden" placeholder="예: 2025" onblur="finishInlineMetaEdit('pubYear')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+          </div>
+        </div>
+        <div class="owned-meta-row">
+          <div class="owned-meta-key">분류</div>
+          <div class="owned-meta-val-wrap">
+            <button type="button" id="ownedMetaBtn_kdc" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('kdc')"></button>
+            <input type="text" id="ownedInputKdc" class="owned-meta-inline-input hidden" placeholder="예: 문학" onblur="finishInlineMetaEdit('kdc')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+          </div>
+        </div>
+        <div class="owned-meta-row">
+          <div class="owned-meta-key">ISBN</div>
+          <div class="owned-meta-val-wrap">
+            <button type="button" id="ownedMetaBtn_isbn" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('isbn')"></button>
+            <input type="text" id="ownedInputIsbn" class="owned-meta-inline-input hidden" placeholder="10 또는 13자리" onblur="finishInlineMetaEdit('isbn');" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+          </div>
+        </div>
+        <div class="owned-meta-row">
+          <div class="owned-meta-key">출판사</div>
+          <div class="owned-meta-val-wrap">
+            <button type="button" id="ownedMetaBtn_publisher" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('publisher')"></button>
+            <input type="text" id="ownedInputPublisher" class="owned-meta-inline-input hidden" placeholder="출판사명" onblur="finishInlineMetaEdit('publisher')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+          </div>
+        </div>
+        <div class="owned-meta-row">
+          <div class="owned-meta-key">저자</div>
+          <div class="owned-meta-val-wrap">
+            <button type="button" id="ownedMetaBtn_author" class="owned-meta-val-btn is-empty" style="flex:1; min-width:0;" onclick="startInlineMetaEdit('author')"></button>
+            <input type="text" id="ownedInputAuthor" class="owned-meta-inline-input hidden" style="flex:1; min-width:0;" placeholder="저자명" onblur="finishInlineMetaEdit('author')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+          </div>
+        </div>
+        <div class="owned-meta-row">
+          <div class="owned-meta-key">저자 외</div>
+          <div class="owned-meta-val-wrap">
+            <button type="button" id="ownedMetaBtn_translator" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('translator')"></button>
+            <input type="text" id="ownedInputTranslator" class="owned-meta-inline-input hidden" placeholder="옮긴이, 감수, 엮은이 등" onblur="finishInlineMetaEdit('translator')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
+          </div>
+        </div>
+      </div>
+
+      <!-- 책 소개 카드 (카드 클릭 시 3줄 접힘/펼침) -->
+      <div id="ownedMetaPlotBox" class="owned-meta-plot-box hidden" onclick="handleOwnedMetaPlotBoxClick(event)">
+        <div class="owned-meta-plot-header">
+          <span id="ownedMetaPlotHeading" class="owned-meta-plot-heading">책 소개</span>
+        </div>
+        <div id="ownedMetaPlotBody" class="owned-meta-plot-body is-clamped"></div>
+        <div id="ownedAuthorBioBox" class="owned-author-bio-box hidden"></div>
+      </div>
+
       <!-- 상태 · 형태 · 대여처 · 반납일 · 진행도 · 평점 · 태그 -->
       <div class="owned-ridi-panel">
         <div class="ridi-filter-row">
@@ -820,65 +871,6 @@
       </div>
 
 
-      <details class="owned-meta-accordion">
-        <summary class="owned-meta-accordion-summary">서지 정보 · 책 소개 · 저자의 다른 도서</summary>
-        <div class="owned-meta-accordion-body">
-      <!-- 출간일 · 분류 · ISBN · 출판사 · 저자 · 저자 외 -->
-      <div class="owned-meta-table">
-        <div class="owned-meta-row">
-          <div class="owned-meta-key clickable-meta-key" onclick="openOwnedMetaExternalLink('aladin')" title="알라딘 책 정보 페이지로 이동">출간일</div>
-          <div class="owned-meta-val-wrap">
-            <button type="button" id="ownedMetaBtn_pubYear" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('pubYear')"></button>
-            <input type="text" id="ownedInputPubYear" class="owned-meta-inline-input hidden" placeholder="예: 2025" onblur="finishInlineMetaEdit('pubYear')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
-          </div>
-        </div>
-        <div class="owned-meta-row">
-          <div class="owned-meta-key clickable-meta-key" onclick="openOwnedMetaExternalLink('aladin')" title="알라딘 책 정보 페이지로 이동">분류</div>
-          <div class="owned-meta-val-wrap">
-            <button type="button" id="ownedMetaBtn_kdc" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('kdc')"></button>
-            <input type="text" id="ownedInputKdc" class="owned-meta-inline-input hidden" placeholder="예: 문학" onblur="finishInlineMetaEdit('kdc')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
-          </div>
-        </div>
-        <div class="owned-meta-row">
-          <div class="owned-meta-key clickable-meta-key" onclick="openOwnedMetaExternalLink('aladin')" title="알라딘 책 정보 페이지로 이동">ISBN</div>
-          <div class="owned-meta-val-wrap">
-            <button type="button" id="ownedMetaBtn_isbn" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('isbn')"></button>
-            <input type="text" id="ownedInputIsbn" class="owned-meta-inline-input hidden" placeholder="10 또는 13자리" onblur="finishInlineMetaEdit('isbn');" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
-          </div>
-        </div>
-        <div class="owned-meta-row">
-          <div class="owned-meta-key clickable-meta-key" onclick="openOwnedMetaExternalLink('aladin')" title="알라딘 책 정보 페이지로 이동">출판사</div>
-          <div class="owned-meta-val-wrap">
-            <button type="button" id="ownedMetaBtn_publisher" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('publisher')"></button>
-            <input type="text" id="ownedInputPublisher" class="owned-meta-inline-input hidden" placeholder="출판사명" onblur="finishInlineMetaEdit('publisher')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
-          </div>
-        </div>
-        <div class="owned-meta-row">
-          <div class="owned-meta-key clickable-meta-key" onclick="openOwnedMetaExternalLink('aladin')" title="알라딘 책 정보 페이지로 이동">저자</div>
-          <div class="owned-meta-val-wrap has-trailing-btn">
-            <button type="button" id="ownedMetaBtn_author" class="owned-meta-val-btn is-empty" style="flex:1; min-width:0;" onclick="startInlineMetaEdit('author')"></button>
-            <input type="text" id="ownedInputAuthor" class="owned-meta-inline-input hidden" style="flex:1; min-width:0;" placeholder="저자명" onblur="finishInlineMetaEdit('author')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
-            <button type="button" id="ownedMetaAuthorSubBtn" class="meta-author-mini-sub hidden" onclick="event.stopPropagation(); toggleFollowMetaAuthor();" title="관심 저자 구독" aria-label="관심 저자 구독">+</button>
-          </div>
-        </div>
-        <div class="owned-meta-row">
-          <div class="owned-meta-key clickable-meta-key" onclick="openOwnedMetaExternalLink('aladin')" title="알라딘 책 정보 페이지로 이동">저자 외</div>
-          <div class="owned-meta-val-wrap">
-            <button type="button" id="ownedMetaBtn_translator" class="owned-meta-val-btn is-empty" onclick="startInlineMetaEdit('translator')"></button>
-            <input type="text" id="ownedInputTranslator" class="owned-meta-inline-input hidden" placeholder="옮긴이, 감수, 엮은이 등" onblur="finishInlineMetaEdit('translator')" onkeydown="if(event.key==='Enter'){event.preventDefault(); this.blur();}">
-          </div>
-        </div>
-      </div>
-
-      <!-- 책 소개 카드 (카드 클릭 시 3줄 접힘/펼침) -->
-      <div id="ownedMetaPlotBox" class="owned-meta-plot-box hidden" onclick="handleOwnedMetaPlotBoxClick(event)">
-        <div class="owned-meta-plot-header">
-          <span id="ownedMetaPlotHeading" class="owned-meta-plot-heading">책 소개</span>
-        </div>
-        <div id="ownedMetaPlotBody" class="owned-meta-plot-body is-clamped"></div>
-        <div id="ownedAuthorBioBox" class="owned-author-bio-box hidden"></div>
-      </div>
-
       <div id="ownedAuthorOtherBooksDetails" class="owned-author-other-box hidden">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px;">
           <div id="ownedAuthorOtherBooksTitle" class="owned-author-other-title" style="margin:0;">저자의 다른 도서</div>
@@ -887,8 +879,6 @@
         <div id="ownedAuthorOtherBooksList" class="owned-author-other-scroll"></div>
       </div>
 
-        </div>
-      </details>
 
       <div class="memo-modal-actions owned-sticky-actions">
         <button type="button" id="ownedDeleteBtn" class="memo-btn memo-btn-delete hidden" onclick="deleteOwnedBookFromModal()" title="이 책 삭제" aria-label="이 책 삭제"><i data-lucide="trash-2" size="17"></i></button>
@@ -966,7 +956,7 @@
       </button>
       <button type="button" class="app-nav-btn" data-nav="authors" onclick="switchAppTab('authors')" aria-label="관심 작가">
         <span class="app-nav-icon">
-          <i data-lucide="heart" size="20"></i>
+          <svg class="nav-heart-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
           <span id="navAuthorsBadge" class="app-nav-badge hidden">0</span>
         </span>
         <span class="app-nav-label">관심 작가</span>
@@ -993,11 +983,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=158"></script>
-  <script src="api.js?v=158"></script>
-  <script src="library.js?v=158"></script>
-  <script src="search.js?v=158"></script>
-  <script src="bookmark.js?v=158"></script>
-  <script src="app.js?v=158"></script>
+  <script src="icons.js?v=163"></script>
+  <script src="api.js?v=163"></script>
+  <script src="library.js?v=163"></script>
+  <script src="search.js?v=163"></script>
+  <script src="bookmark.js?v=163"></script>
+  <script src="app.js?v=163"></script>
 </body>
 </html>

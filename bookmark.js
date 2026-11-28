@@ -1289,8 +1289,8 @@ function handleAuthorPhotoSecondaryBtn() {
 
 
 const AUTHOR_HIDDEN_BOOKS_KEY = 'allbooks_hidden_author_books_v1';
-const AUTHOR_EXCLUDE_KW_KEY = 'allbooks_author_exclude_kw_v1';
-const _authorTidyModeSet = new Set();
+const AUTHOR_CUSTOM_META_KEY = 'allbooks_author_custom_meta_v1';
+const _authorEditModeSet = new Set();
 
 function getHiddenAuthorBooksMap() {
   return safeReadJson(AUTHOR_HIDDEN_BOOKS_KEY, {}) || {};
@@ -1309,6 +1309,40 @@ function setHiddenBooksForAuthor(authorName, list) {
   if (!list || list.length === 0) delete map[key];
   else map[key] = list;
   try { localStorage.setItem(AUTHOR_HIDDEN_BOOKS_KEY, JSON.stringify(map)); } catch (e) {}
+}
+
+function getAuthorCustomMetaMap() {
+  return safeReadJson(AUTHOR_CUSTOM_META_KEY, {}) || {};
+}
+
+function getAuthorCustomMeta(authorName) {
+  const map = getAuthorCustomMetaMap();
+  return map[String(authorName || '').trim()] || { bio: '', kyoboCode: '' };
+}
+
+function extractKyoboPersonCode(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/person\/detail\/(\d+)/i) || s.match(/(\d{6,14})/);
+  return m ? m[1] : '';
+}
+
+function getAuthorKyoboUrl(authorName) {
+  const meta = getAuthorCustomMeta(authorName);
+  const code = extractKyoboPersonCode(meta.kyoboCode);
+  if (code) return `https://store.kyobobook.co.kr/person/detail/${encodeURIComponent(code)}`;
+  return `https://store.kyobobook.co.kr/person/search?searchType=001&searchText=${encodeURIComponent(String(authorName || '').trim())}`;
+}
+
+function saveAuthorCustomMeta(authorName, bioText, kyoboRaw) {
+  const key = String(authorName || '').trim();
+  if (!key) return;
+  const map = getAuthorCustomMetaMap();
+  const bio = String(bioText || '').trim();
+  const kyoboCode = extractKyoboPersonCode(kyoboRaw);
+  if (!bio && !kyoboCode) delete map[key];
+  else map[key] = { bio, kyoboCode };
+  try { localStorage.setItem(AUTHOR_CUSTOM_META_KEY, JSON.stringify(map)); } catch (e) {}
 }
 
 function makeAuthorBookKey(bk) {
@@ -1351,44 +1385,28 @@ async function restoreHiddenBooksForAuthor(authorName) {
   showToast(`숨긴 책 ${hidden.length}권을 복원했습니다.`, 'success');
 }
 
-function getAuthorExcludeKeywords(authorName) {
-  const map = safeReadJson(AUTHOR_EXCLUDE_KW_KEY, {}) || {};
-  return String(map[String(authorName || '').trim()] || '').trim();
-}
-
-async function editAuthorExcludeKeywords(authorName) {
+function toggleAuthorEditMode(authorName) {
   const key = String(authorName || '').trim();
   if (!key) return;
-  const cur = getAuthorExcludeKeywords(key);
-  const entered = await showAppPrompt(
-    `'${key}' 동명이인 책을 거를 제외 키워드(출판사·분야 등)를 쉼표로 구분해 입력해 주세요.
-(비우고 확인하면 해제됩니다)`,
-    cur,
-    { title: '동명이인 제외 키워드', placeholder: '예: 법률, 수험서, 헌법' }
-  );
-  if (entered === null) return;
-  const map = safeReadJson(AUTHOR_EXCLUDE_KW_KEY, {}) || {};
-  const clean = String(entered || '').trim();
-  if (clean) map[key] = clean;
-  else delete map[key];
-  try { localStorage.setItem(AUTHOR_EXCLUDE_KW_KEY, JSON.stringify(map)); } catch (e) {}
+  if (_authorEditModeSet.has(key)) _authorEditModeSet.delete(key);
+  else _authorEditModeSet.add(key);
   renderFollowedAuthorsTab(true);
-  showToast(clean ? `'${key}' 제외 키워드를 저장했습니다.` : `'${key}' 제외 키워드를 해제했습니다.`, 'success');
 }
 
-function toggleAuthorTidyMode(authorName) {
+function saveAuthorCardEdit(authorName, cardIdx) {
   const key = String(authorName || '').trim();
   if (!key) return;
-  if (_authorTidyModeSet.has(key)) _authorTidyModeSet.delete(key);
-  else _authorTidyModeSet.add(key);
+  const bioEl = document.getElementById(`authorEditBio_${cardIdx}`);
+  const kyoboEl = document.getElementById(`authorEditKyobo_${cardIdx}`);
+  saveAuthorCustomMeta(key, bioEl ? bioEl.value : '', kyoboEl ? kyoboEl.value : '');
+  _authorEditModeSet.delete(key);
   renderFollowedAuthorsTab(true);
+  showToast(`'${key}' 작가 정보를 저장했습니다.`, 'success');
 }
 
 function filterAndRankAuthorBooks(authorName, rawBooks) {
   const list = Array.isArray(rawBooks) ? rawBooks : [];
   const hiddenSet = new Set(getHiddenBooksForAuthor(authorName));
-  const kwRaw = getAuthorExcludeKeywords(authorName);
-  const excludeKws = kwRaw ? kwRaw.split(/[,\s]+/).map(s => s.trim().toLowerCase()).filter(Boolean) : [];
 
   // 내 서재에 이미 소장/기록된 해당 작가의 출판사 수집 (동명이인보다 우선 노출)
   const ownedPubs = new Set();
@@ -1401,16 +1419,7 @@ function filterAndRankAuthorBooks(authorName, rawBooks) {
     });
   }
 
-  const filtered = list.filter(bk => {
-    const bKey = makeAuthorBookKey(bk);
-    if (hiddenSet.has(bKey)) return false;
-    if (excludeKws.length > 0) {
-      const hay = `${bk.title || ''} ${bk.publisher || ''}`.toLowerCase();
-      if (excludeKws.some(kw => hay.includes(kw))) return false;
-    }
-    return true;
-  });
-
+  const filtered = list.filter(bk => !hiddenSet.has(makeAuthorBookKey(bk)));
   if (ownedPubs.size > 0) {
     filtered.sort((a, b) => {
       const aHit = ownedPubs.has(String(a.publisher || '').trim().toLowerCase()) ? 1 : 0;
@@ -1586,37 +1595,59 @@ function renderFollowedAuthorsTab(skipFetch = false) {
     return;
   }
 
-  container.innerHTML = authors.map(a => {
-    const safe = escapeHtml(a).replace(/'/g, "\'");
+  container.innerHTML = authors.map((a, cardIdx) => {
+    const safe = escapeHtml(a).replace(/'/g, "\\'");
     const photo = getCachedAuthorPhoto(a);
     const initial = escapeHtml(String(a || '?').trim().charAt(0));
     const avatarHtml = photo
-      ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(a)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\'author-card-avatar-fallback\'>${initial}</div>'">`
+      ? `<img src="${escapeHtml(photo)}" alt="${escapeHtml(a)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=\\'author-card-avatar-fallback\\'>${initial}</div>'">`
       : `<div class="author-card-avatar-fallback">${initial}</div>`;
 
     const stats = getAuthorOwnedStats(a);
     const profile = getCachedAuthorProfile(a);
-    const bioText = profile ? profile.authorBio : '';
+    const customMeta = getAuthorCustomMeta(a);
+    const effectiveBio = customMeta.bio || (profile ? profile.authorBio : '');
+    const kyoboUrl = getAuthorKyoboUrl(a);
+    const hasKyoboCode = !!extractKyoboPersonCode(customMeta.kyoboCode);
+
     const filteredBooks = profile && Array.isArray(profile.books) ? filterAndRankAuthorBooks(a, profile.books) : [];
     const recentBooks = filteredBooks.slice(0, 6);
-    const isTidy = _authorTidyModeSet.has(a);
+    const isEditing = _authorEditModeSet.has(a);
 
-    const bioHtml = profile
-      ? (bioText
-          ? `<p class="author-card-bio" onclick="toggleAuthorBioExpand(this)" title="눌러서 저자 소개 펼치기/접기">${escapeHtml(bioText)}</p>`
-          : `<p class="author-card-bio is-loading">등록된 저자 소개가 없습니다.</p>`)
-      : `<p class="author-card-bio is-loading">저자 소개와 최근 출간작을 불러오는 중...</p>`;
+    let bioHtml = '';
+    if (isEditing) {
+      bioHtml = `
+        <div class="author-edit-panel">
+          <label class="author-edit-label" for="authorEditBio_${cardIdx}">저자 소개</label>
+          <textarea id="authorEditBio_${cardIdx}" class="form-input author-edit-textarea" rows="3" placeholder="저자 소개를 직접 입력해 주세요.">${escapeHtml(effectiveBio)}</textarea>
+          <label class="author-edit-label" for="authorEditKyobo_${cardIdx}" style="margin-top:8px;">교보 인물 코드 또는 URL</label>
+          <input type="text" id="authorEditKyobo_${cardIdx}" class="form-input author-edit-input" value="${escapeHtml(customMeta.kyoboCode || '')}" placeholder="예: 1000588601 또는 교보 인물 페이지 주소 붙여넣기">
+          <div class="author-edit-actions">
+            <button type="button" class="author-edit-cancel-btn" onclick="toggleAuthorEditMode('${safe}')">취소</button>
+            <button type="button" class="author-edit-save-btn" onclick="saveAuthorCardEdit('${safe}', ${cardIdx})">저장</button>
+          </div>
+        </div>
+      `;
+    } else if (effectiveBio) {
+      bioHtml = `<p class="author-card-bio" onclick="toggleAuthorBioExpand(this)" title="눌러서 저자 소개 펼치기/접기">${escapeHtml(effectiveBio)}</p>`;
+    } else if (profile) {
+      bioHtml = `<p class="author-card-bio is-loading" onclick="toggleAuthorEditMode('${safe}')" title="눌러서 저자 소개 직접 입력">등록된 저자 소개가 없습니다. (눌러서 입력)</p>`;
+    } else {
+      bioHtml = `<p class="author-card-bio is-loading">저자 소개와 최근 출간작을 불러오는 중...</p>`;
+    }
+
+    const kyoboActionHtml = `<a href="${escapeHtml(kyoboUrl)}" target="_blank" rel="noopener" class="author-kyobo-link">${hasKyoboCode ? '교보 인물 ↗' : '교보 인물검색 ↗'}</a>`;
 
     let recentHtml = '';
     if (profile && recentBooks.length > 0) {
       const itemsHtml = recentBooks.map(bk => {
         const bTitle = String(bk.title || '').trim();
         const bIsbn = String(bk.isbn || '').trim();
-        const safeT = escapeHtml(bTitle).replace(/'/g, "\'");
-        const safeI = escapeHtml(bIsbn).replace(/'/g, "\'");
+        const safeT = escapeHtml(bTitle).replace(/'/g, "\\'");
+        const safeI = escapeHtml(bIsbn).replace(/'/g, "\\'");
         const coverSrc = bk.cover || (typeof NO_COVER_SVG !== 'undefined' ? NO_COVER_SVG : '');
         const bKey = escapeHtml(makeAuthorBookKey(bk)).replace(/'/g, "\\'");
-        const hideBtnHtml = isTidy
+        const hideBtnHtml = isEditing
           ? `<button type="button" class="author-recent-hide-btn" onclick="hideAuthorRecentBook(event, '${safe}', '${bKey}', '${safeT}')" title="이 책 숨기기" aria-label="이 책 숨기기">×</button>`
           : '';
         return `
@@ -1631,10 +1662,8 @@ function renderFollowedAuthorsTab(skipFetch = false) {
       recentHtml = `
         <div class="author-recent-section">
           <div class="author-recent-label">
-            <span>최근 출간작</span>
-            ${isTidy
-              ? `<button type="button" class="author-tidy-done-btn" onclick="toggleAuthorTidyMode('${safe}')">정리 완료</button>`
-              : `<span style="color:var(--primary); cursor:pointer;" onclick="searchFollowedAuthorFromBookmark('${safe}')">전체 검색 ↗</span>`}
+            <span>최근 출간작${isEditing ? ' (×로 숨기기)' : ''}</span>
+            ${kyoboActionHtml}
           </div>
           <div class="author-recent-scroll">${itemsHtml}</div>
         </div>
@@ -1644,7 +1673,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
         <div class="author-recent-section">
           <div class="author-recent-label">
             <span>최근 출간작 정보가 없습니다</span>
-            <span style="color:var(--primary); cursor:pointer;" onclick="searchFollowedAuthorFromBookmark('${safe}')">통합 검색 ↗</span>
+            ${kyoboActionHtml}
           </div>
         </div>
       `;
@@ -1658,7 +1687,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
           </div>
           <div class="author-card-meta">
             <div class="author-card-name-row">
-              <h4 class="author-card-name" onclick="searchFollowedAuthorFromBookmark('${safe}')" title="${escapeHtml(a)} 도서 검색">${escapeHtml(a)}</h4>
+              <h4 class="author-card-name" onclick="searchFollowedAuthorFromBookmark('${safe}')" title="${escapeHtml(a)} 도서 통합검색">${escapeHtml(a)}</h4>
               <button type="button" class="mylib-card-more-btn" onclick="openFollowedAuthorMorePopover(event, '${safe}')" title="관심 작가 메뉴" aria-label="관심 작가 메뉴">${MORE_ICON_SVG_14}</button>
             </div>
             <div class="author-card-badges">
@@ -1704,17 +1733,14 @@ function openFollowedAuthorMorePopover(ev, authorName) {
       </div>
     </div>
     <div class="quick-popover-divider"></div>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">
+      <span>${_authorEditModeSet.has(authorName) ? '수정 끝내기' : '수정'}</span>
+    </button>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); searchFollowedAuthorFromBookmark('${safe}');">
       <span>도서 통합검색</span>
     </button>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openAuthorPhotoModal('${safe}');">
       <span>사진 교체하기</span>
-    </button>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorTidyMode('${safe}');">
-      <span>${_authorTidyModeSet.has(authorName) ? '동명이인 정리 끝내기' : '동명이인 책 정리'}</span>
-    </button>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); editAuthorExcludeKeywords('${safe}');">
-      <span>제외 키워드 설정</span>
     </button>
     ${getHiddenBooksForAuthor(authorName).length > 0 ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); restoreHiddenBooksForAuthor('${safe}');"><span>숨긴 책 ${getHiddenBooksForAuthor(authorName).length}권 복원</span></button>` : ''}
     <div class="quick-popover-divider"></div>
@@ -2093,8 +2119,10 @@ function resetAuthorPhotoToDefault() {
 }
 
  function searchFollowedAuthorFromBookmark(authorName) {
-   closeBookmarkModal();
-   document.getElementById('searchInput').value = authorName;
+   if (typeof switchAppTab === 'function') switchAppTab('search', { skipFocus: true });
+   else closeBookmarkModal();
+   const inp = document.getElementById('searchInput');
+   if (inp) inp.value = authorName;
    executeSearch(authorName);
  }
 

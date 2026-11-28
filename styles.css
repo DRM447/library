@@ -4406,19 +4406,25 @@ body[data-tab="library"] .api-usage-corner {
   border-color: #334E68 !important;
 }
 
-/* 하단 5탭 바: 쨍한 인디고 제거 → 더스티 슬레이트 블루 톤다운 */
+/* 하단 5탭 바: 무겁지 않은 소프트 미스트 더스티 블루 톤 */
 .app-nav-btn.active {
-  color: #4A6278 !important;
+  color: #5D7A96 !important;
 }
 .app-nav-badge {
-  background: #4A6278 !important;
-  color: #ffffff !important;
+  background: #E3ECF4 !important;
+  color: #3F576D !important;
+  border: 1px solid #C9D8E6 !important;
 }
 .app-nav-add-pill {
-  background: #4A6278 !important;
-  box-shadow: 0 3px 8px rgba(74, 98, 120, 0.24) !important;
+  background: #E3ECF4 !important;
+  color: #466079 !important;
+  border: 1px solid #C9D8E6 !important;
+  box-shadow: 0 2px 6px rgba(93, 122, 150, 0.12) !important;
   width: 40px !important;
   height: 30px !important;
+}
+.app-nav-add-pill svg {
+  color: #466079 !important;
 }
 :root[data-theme="dark"] .app-nav-btn.active {
   color: #93C5FD !important;
@@ -4497,4 +4503,67 @@ body[data-tab="library"] .api-usage-corner {
   padding: 3px 9px;
   border-radius: 999px;
   cursor: pointer;
+}
+
+
+/* 19. 관심 작가 카드 인라인 수정 패널(저자 소개 · 교보 인물코드) & 교보 링크 */
+.author-edit-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.author-edit-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sec-text);
+  margin-bottom: 4px;
+}
+.author-edit-textarea {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.author-edit-input {
+  width: 100%;
+  height: 36px;
+  font-size: 12.5px;
+  padding: 0 10px;
+}
+.author-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+}
+.author-edit-cancel-btn,
+.author-edit-save-btn {
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.author-edit-cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--sec-text);
+}
+.author-edit-save-btn {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: #ffffff;
+}
+.author-kyobo-link {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.author-kyobo-link:hover {
+  text-decoration: underline;
 }

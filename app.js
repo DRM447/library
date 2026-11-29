@@ -232,6 +232,28 @@ function syncBottomNavBadges() {
     authDst.textContent = aCnt > 99 ? '99+' : String(aCnt);
     authDst.classList.toggle('hidden', aCnt <= 0);
   }
+  const homeDot = document.getElementById('navHomeSearchDot');
+  if (homeDot) {
+    const curTab = document.body?.dataset?.tab || 'home';
+    const showDot = (curTab !== 'home' && curTab !== 'search') && hasActiveSearchSession();
+    homeDot.classList.toggle('hidden', !showDot);
+  }
+}
+
+function hasActiveSearchSession() {
+  const resCard = document.getElementById('searchResultsCard');
+  const mainCard = document.getElementById('mainBookResultCard');
+  const hasVisibleRes = !!(resCard && !resCard.classList.contains('hidden')) || !!(mainCard && !mainCard.classList.contains('hidden'));
+  return !!(typeof isSearchActive !== 'undefined' && isSearchActive) || hasVisibleRes;
+}
+
+function handleHomeNavClick() {
+  const curTab = document.body?.dataset?.tab || 'home';
+  if (curTab !== 'home' && curTab !== 'search' && hasActiveSearchSession()) {
+    switchAppTab('search', { skipFocus: true, keepScroll: true });
+    return;
+  }
+  switchAppTab('home');
 }
 
 (function observeBadgeSync() {
@@ -282,8 +304,14 @@ function switchAppTab(tab, opts = {}) {
   }
   currentAppTab = target;
   document.body.dataset.tab = target;
+  try {
+    if (['home', 'authors', 'bookmark', 'library'].includes(target)) {
+      sessionStorage.setItem('allbooks_last_tab', target);
+    }
+  } catch (e) {}
   document.querySelectorAll('#appBottomNav .app-nav-btn[data-nav]').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-nav') === target);
+    const navKey = btn.getAttribute('data-nav');
+    btn.classList.toggle('active', navKey === target || (target === 'search' && navKey === 'home'));
   });
 
   if (target === 'home') {
@@ -337,6 +365,12 @@ function switchAppTab(tab, opts = {}) {
  loadBookmarks(false);
  await loadCachedOwnedBooks();
  renderHomeReadingDashboard();
+ try {
+   const savedTab = sessionStorage.getItem('allbooks_last_tab');
+   if (savedTab && ['authors', 'bookmark', 'library'].includes(savedTab)) {
+     switchAppTab(savedTab, { fromPopState: true });
+   }
+ } catch (e) {}
  syncBottomNavBadges();
  await syncAllFromSheet(false);
  checkFollowedAuthorsNewReleases(false);

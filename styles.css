@@ -4803,3 +4803,17 @@ body.quick-sites-open .barcode-corner {
 .author-card-avatar-wrap.is-editable:active .author-avatar-edit-overlay {
   background: rgba(15, 23, 42, 0.72);
 }
+
+
+/* 26. 검색 결과 유지 중일 때 홈 탭 작은 점(•) 인디케이터 */
+.app-nav-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #5D7A96;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(74, 98, 120, 0.35);
+}

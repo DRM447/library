@@ -2351,7 +2351,7 @@ function resetAuthorPhotoToDefault() {
          </div>
        </div>
        <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-         <button type="button" class="owned-chip-btn" onclick="toggleBookmarkModal()" title="내 북마크에서 관심 저자 보기">구독 ${getFollowedAuthors().length}</button>
+         <button type="button" class="owned-chip-btn" onclick="switchAppTab('authors')" title="관심 작가 탭으로 이동">구독 ${getFollowedAuthors().length}</button>
        </div>
      </div>
 

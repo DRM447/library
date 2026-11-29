@@ -1044,7 +1044,7 @@ searchInputEl.addEventListener('input', function () {
  ? '<span class="status-interlibrary">상호대차 가능</span>'
  : '<span class="status-available">대출 가능</span>';
  } else if (lib.loanAvailable === 'N') {
- badgeHtml = '<span class="status-unavailable">대출 중</span>';
+ badgeHtml = '<span class="status-unavailable">대출 불가</span>';
  } else {
  badgeHtml = '<span class="status-normal">확인 불가</span>';
  }
@@ -1061,7 +1061,7 @@ searchInputEl.addEventListener('input', function () {
  <li class="${itemClass}" style="flex-direction:column; align-items:stretch;">
  <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" class="library-item-link">
  <div class="fav-lib-wrap">
- <span class="${textClass}">${escapeHtml(lib.name)}${lib.libCode ? ` <small style="font-weight:500; opacity:0.55; font-size:10.5px;">(${escapeHtml(lib.libCode)})</small>` : ''}</span>
+ <span class="${textClass}">${escapeHtml(lib.name)}</span>
  ${subTextHtml}
  </div>
  ${badgeHtml}

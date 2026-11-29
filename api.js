@@ -174,9 +174,9 @@ let syncStateDebounceTimer = null;
  try { localStorage.setItem('data4LibUsage', JSON.stringify({ date: getTodayDateStr(), count: mergedCount })); } catch (e) {}
  renderApiUsagePill();
  }
- if (remoteState.fixedTargetLibCodes && typeof remoteState.fixedTargetLibCodes === 'object') {
+ if (remoteState.fixedTargetLibCodes && remoteState.fixedTargetLibCodes._v2) {
  const mergedLibs = { ...getFixedTargetLibCodes(), ...remoteState.fixedTargetLibCodes };
- try { localStorage.setItem('fixedTargetLibCodes', JSON.stringify(mergedLibs)); } catch (e) {}
+ try { localStorage.setItem(FIXED_LIB_CODES_STORAGE_KEY, JSON.stringify(mergedLibs)); } catch (e) {}
  }
  if (Array.isArray(remoteState.followedAuthors)) {
   const localFollowed = safeReadJson('followedAuthors', []);
@@ -395,37 +395,30 @@ let syncStateDebounceTimer = null;
  };
  }
 
- const DEFAULT_TARGET_LIB_CODES = {
- cheongpa: { libCode: '111120', name: '용산구립 청파도서관', priority: 2, isInterlibrary: true, libKey: 'cheongpa' },
- namsan: { libCode: '111010', name: '서울특별시교육청 남산도서관', priority: 3, isInterlibrary: false, libKey: 'namsan' }
- };
+ const FIXED_LIB_CODES_STORAGE_KEY = 'fixedTargetLibCodes_v2';
+ const DEFAULT_TARGET_LIB_CODES = {};
 
  function getFixedTargetLibCodes() {
  try {
- const stored = JSON.parse(localStorage.getItem('fixedTargetLibCodes') || '{}');
- const merged = { ...DEFAULT_TARGET_LIB_CODES, ...(stored && typeof stored === 'object' ? stored : {}) };
- // 꿈나무도서관이 작은도서관 등 다른 도서관으로 잘못 저장된 경우 자동 초기화해 재탐색
+ const stored = JSON.parse(localStorage.getItem(FIXED_LIB_CODES_STORAGE_KEY) || '{}');
+ const merged = (stored && typeof stored === 'object') ? { ...stored } : {};
  if (merged.dream && merged.dream.name) {
    const dn = String(merged.dream.name).replace(/\s+/g, '');
-   if (dn.includes('작은도서관') || !dn.includes('용산꿈나무')) {
-     delete merged.dream;
-   }
+   if (dn.includes('작은도서관') || !dn.includes('용산꿈나무')) delete merged.dream;
  }
- // 남산·청파는 공식 고정 코드 유지
- merged.cheongpa = { ...DEFAULT_TARGET_LIB_CODES.cheongpa };
- merged.namsan = { ...DEFAULT_TARGET_LIB_CODES.namsan };
  return merged;
  } catch (e) {
- return { ...DEFAULT_TARGET_LIB_CODES };
+ return {};
  }
  }
 
  function saveFixedTargetLibCode(libKey, libInfo) {
  if (!libKey || !libInfo?.libCode) return;
  const map = getFixedTargetLibCodes();
- if (map[libKey]?.libCode === libInfo.libCode) return;
+ if (map[libKey]?.libCode === libInfo.libCode && map[libKey]?.name === libInfo.name) return;
  map[libKey] = libInfo;
- try { localStorage.setItem('fixedTargetLibCodes', JSON.stringify(map)); } catch (e) {}
+ map._v2 = true;
+ try { localStorage.setItem(FIXED_LIB_CODES_STORAGE_KEY, JSON.stringify(map)); } catch (e) {}
  pushSyncStateToSheet(true);
  }
 

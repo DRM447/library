@@ -983,20 +983,12 @@ searchInputEl.addEventListener('input', function () {
  return { results: merged, remainingKeys: [] };
  }
 
- // 우선순위 순차 조회: 꿈나무 → 청파 → 남산 → 아현 (대출/상호대차 가능 나오면 즉시 중단)
- const results = [];
- let remainingKeys = [];
- for (let i = 0; i < targetLibs.length; i++) {
- const item = targetLibs[i];
- const res = await querySingleLibraryExist(item, isbn, allFourFixed);
- if (res) {
- results.push(res);
- if (res.loanAvailable === 'Y') {
- remainingKeys = targetLibs.slice(i + 1).map(x => x.libKey).filter(Boolean);
- break;
- }
- }
- }
+ // 관심 도서관 전체 병렬 조회 (조기 중단 없이 꿈나무 · 청파 · 남산 한 번에 표시)
+ const settled = await Promise.all(
+ targetLibs.map(item => querySingleLibraryExist(item, isbn, allFourFixed))
+ );
+ const results = settled.filter(Boolean);
+ const remainingKeys = [];
 
  saveLibraryStatusToStorage(isbn, results, remainingKeys);
  return { results, remainingKeys };
@@ -1013,9 +1005,7 @@ searchInputEl.addEventListener('input', function () {
  const tsLabel = checkedTs ? `저장됨 · ${formatShortTimestamp(checkedTs)}` : '방금 조회됨';
  const hasRemaining = Array.isArray(remainingKeys) && remainingKeys.length > 0;
  const remainingNames = (remainingKeys || []).map(k => TARGET_LIB_LABELS[k] || k).join('·');
- const remainingBtnHtml = hasRemaining
- ? `<button type="button" class="lib-more-inline-btn" onclick="event.stopPropagation(); fetchRemainingLibrariesForCurrent();" title="${escapeHtml(remainingNames)} 추가 조회">다른 도서관도 조회</button>`
- : '';
+ const remainingBtnHtml = '';
 
  const footerHtml = `
  <div class="lib-cache-footer">
@@ -1039,7 +1029,9 @@ searchInputEl.addEventListener('input', function () {
  let html = '';
  results.forEach((lib) => {
  let badgeHtml = '';
- if (lib.loanAvailable === 'Y') {
+ if (lib.libKey === 'namsan') {
+ badgeHtml = '<span class="status-normal">바로가기 ↗</span>';
+ } else if (lib.loanAvailable === 'Y') {
  badgeHtml = lib.isInterlibrary
  ? '<span class="status-interlibrary">상호대차 가능</span>'
  : '<span class="status-available">대출 가능</span>';

@@ -1470,8 +1470,10 @@ async function quickDeleteOwnedByIndex(idx) {
  if (candidates.length > 0) {
  const exactAuthors = candidates.filter(c => hasAuthorOverlap(c.author, apiAuthor));
  if (exactAuthors.length > 0) return { owned: pickBestOwnedBook(exactAuthors), matchType: 'title_author', allMatches: exactAuthors };
- if (normTitle.length >= 4) {
- return { owned: pickBestOwnedBook(candidates), matchType: 'title', allMatches: candidates };
+ // 저자 정보가 양쪽 다 있는데 서로 다르면 동명이서(다른 책)이므로 매칭 제외
+ const noAuthorCandidates = candidates.filter(c => !String(c.author || '').trim() || !String(apiAuthor || '').trim());
+ if (normTitle.length >= 4 && noAuthorCandidates.length > 0) {
+ return { owned: pickBestOwnedBook(noAuthorCandidates), matchType: 'title', allMatches: noAuthorCandidates };
  }
  }
 

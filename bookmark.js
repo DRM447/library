@@ -1725,8 +1725,12 @@ function renderFollowedAuthorsTab(skipFetch = false) {
     return `
       <article class="author-profile-card">
         <div class="author-card-head">
-          <div class="author-card-avatar-wrap" onclick="openAuthorPhotoModal('${safe}')" title="사진 교체">
+          <div class="author-card-avatar-wrap ${isEditing ? 'is-editable' : ''}" ${isEditing ? `onclick="openAuthorPhotoModal('${safe}')" title="${photo ? '사진 교체' : '사진 추가'}"` : ''}>
             ${avatarHtml}
+            ${isEditing ? `<div class="author-avatar-edit-overlay">${photo
+              ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span>교체</span>'
+              : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>추가</span>'
+            }</div>` : ''}
           </div>
           <div class="author-card-meta">
             <div class="author-card-name-row">
@@ -1738,7 +1742,6 @@ function renderFollowedAuthorsTab(skipFetch = false) {
             </div>
             <div class="author-card-badges">
               ${stats.total > 0 ? `<span class="author-owned-pill">내 서재 ${stats.total}권${stats.done > 0 ? ` · 완독 ${stats.done}` : ''}</span>` : `<span class="author-count-pill">내 서재 0권</span>`}
-              ${profile && recentBooks.length > 0 ? `<span class="author-count-pill">최근작 ${recentBooks.length}권</span>` : ''}
             </div>
           </div>
         </div>
@@ -1783,9 +1786,6 @@ function openFollowedAuthorMorePopover(ev, authorName) {
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">
       <span>${_authorEditModeSet.has(authorName) ? '수정 끝내기' : '수정'}</span>
-    </button>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openAuthorPhotoModal('${safe}');">
-      <span>사진 교체하기</span>
     </button>
     ${getHiddenBooksForAuthor(authorName).length > 0 ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); restoreHiddenBooksForAuthor('${safe}');"><span>숨긴 책 ${getHiddenBooksForAuthor(authorName).length}권 복원</span></button>` : ''}
     <div class="quick-popover-divider"></div>

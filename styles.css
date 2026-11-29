@@ -4036,7 +4036,8 @@ body[data-tab="authors"] #tabBrandCorner {
   -webkit-box-orient: vertical;
   overflow: hidden;
   cursor: pointer;
-  word-break: keep-all;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 .author-card-bio.is-expanded {
   display: block;
@@ -4772,4 +4773,33 @@ body.quick-sites-open .barcode-corner {
   border-color: #8EA8BF !important;
   color: #26394A !important;
   box-shadow: 0 1px 4px rgba(74, 98, 120, 0.14);
+}
+
+
+/* 25. 관심 작가 프로필 사진: 평소 무반응, 수정 모드에서만 교체/추가 오버레이 표시 */
+.author-card-avatar-wrap {
+  cursor: default !important;
+}
+.author-card-avatar-wrap.is-editable {
+  cursor: pointer !important;
+}
+.author-avatar-edit-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
+  transition: background-color 0.15s ease;
+}
+.author-card-avatar-wrap.is-editable:active .author-avatar-edit-overlay {
+  background: rgba(15, 23, 42, 0.72);
 }

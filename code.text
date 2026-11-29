@@ -1128,7 +1128,7 @@ function doGet(e) {
   if (action === 'authorProfile') {
     const authorName = String(params.author || '').trim();
     if (!authorName) return jsonResponse({ status: 'ok', author: '', authorBio: '', books: [] });
-    const pfKey = makeCacheKey_('apf3', authorName);
+    const pfKey = makeCacheKey_('apf4', authorName);
     const cachedPf = getScriptCacheJson_(pfKey);
     if (cachedPf) return jsonResponse({ status: 'ok', author: authorName, authorBio: cachedPf.authorBio || '', books: cachedPf.books || [] });
 
@@ -1167,7 +1167,7 @@ function doGet(e) {
         }
       } catch (wikiErr) {}
     }
-    const slimBooks = books.slice(0, 8);
+    const slimBooks = books.slice(0, 30);
     setScriptCacheJson_(pfKey, { authorBio: authorBio, books: slimBooks }, SCRIPT_CACHE_TTL_SEC);
     return jsonResponse({ status: 'ok', author: authorName, authorBio: authorBio, books: slimBooks });
   }

@@ -1435,18 +1435,45 @@ function filterAndRankAuthorBooks(authorName, rawBooks) {
     });
   }
 
-  const filtered = list.filter(bk => !hiddenSet.has(makeAuthorBookKey(bk)));
-  if (ownedPubs.size > 0) {
-    filtered.sort((a, b) => {
-      const aHit = ownedPubs.has(String(a.publisher || '').trim().toLowerCase()) ? 1 : 0;
-      const bHit = ownedPubs.has(String(b.publisher || '').trim().toLowerCase()) ? 1 : 0;
-      return bHit - aHit;
+  // 내 서재에 이미 있는 해당 작가의 책도 병합해 동명이인 숨김 후에도 진짜 작가 책이 유지되도록 보강
+  const merged = list.slice();
+  const seenKeys = new Set(merged.map(bk => makeAuthorBookKey(bk)));
+  const seenTitles = new Set(merged.map(bk => String(bk?.title || '').trim().toLowerCase()));
+  if (Array.isArray(myOwnedBooks)) {
+    myOwnedBooks.forEach(b => {
+      const match = typeof hasAuthorOverlap === 'function'
+        ? hasAuthorOverlap(authorName, b.author)
+        : String(b.author || '').includes(authorName);
+      if (!match || !b.title) return;
+      const k = makeAuthorBookKey(b);
+      const tLow = String(b.title || '').trim().toLowerCase();
+      if (seenKeys.has(k) || seenTitles.has(tLow)) return;
+      seenKeys.add(k);
+      seenTitles.add(tLow);
+      merged.push({
+        title: b.title,
+        isbn: b.isbn || '',
+        cover: b.cover || '',
+        publisher: b.publisher || '',
+        pubYear: b.pubYear || '',
+        _fromOwned: true
+      });
     });
   }
+
+  const filtered = merged.filter(bk => !hiddenSet.has(makeAuthorBookKey(bk)));
+  filtered.sort((a, b) => {
+    const aHit = (a._fromOwned || ownedPubs.has(String(a.publisher || '').trim().toLowerCase())) ? 1 : 0;
+    const bHit = (b._fromOwned || ownedPubs.has(String(b.publisher || '').trim().toLowerCase())) ? 1 : 0;
+    if (bHit !== aHit) return bHit - aHit;
+    const ay = parseInt(String(a.pubYear || '0').slice(0, 4), 10) || 0;
+    const by = parseInt(String(b.pubYear || '0').slice(0, 4), 10) || 0;
+    return by - ay;
+  });
   return filtered;
 }
 
-const AUTHOR_PROFILE_CACHE_KEY = 'allbooks_author_profiles_v3';
+const AUTHOR_PROFILE_CACHE_KEY = 'allbooks_author_profiles_v4';
 const AUTHOR_PROFILE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const _inFlightAuthorProfiles = new Set();
 
@@ -1470,7 +1497,7 @@ function saveCachedAuthorProfile(authorName, profileObj) {
   const map = getAuthorProfileCacheMap();
   map[key] = {
     authorBio: String(profileObj.authorBio || '').trim(),
-    books: Array.isArray(profileObj.books) ? profileObj.books.slice(0, 8) : [],
+    books: Array.isArray(profileObj.books) ? profileObj.books.slice(0, 30) : [],
     ts: Date.now()
   };
   try { localStorage.setItem(AUTHOR_PROFILE_CACHE_KEY, JSON.stringify(map)); } catch (e) {}
@@ -1627,7 +1654,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
     const hasKyoboCode = !!extractKyoboPersonCode(customMeta.kyoboCode);
 
     const filteredBooks = profile && Array.isArray(profile.books) ? filterAndRankAuthorBooks(a, profile.books) : [];
-    const recentBooks = filteredBooks.slice(0, 6);
+    const recentBooks = filteredBooks.slice(0, 10);
     const isEditing = _authorEditModeSet.has(a);
 
     let bioHtml = '';

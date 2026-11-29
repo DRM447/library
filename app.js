@@ -8,6 +8,7 @@ refreshIcons();
  * 안드로이드 뒤로가기 제스처 모달 닫기 스택
  * ========================================================= */
  const openModalStack = [];
+ const appTabHistoryStack = [];
  let isHandlingPopState = false;
  let ignoreNextPopCount = 0;
 
@@ -60,7 +61,15 @@ refreshIcons();
  }
  return;
  }
- if (typeof currentAppTab !== 'undefined' && currentAppTab !== 'home') {
+ if (appTabHistoryStack.length > 0) {
+ const backTab = appTabHistoryStack.pop();
+ isHandlingPopState = true;
+ try {
+ switchAppTab(backTab, { fromPopState: true });
+ } finally {
+ isHandlingPopState = false;
+ }
+ } else if (typeof currentAppTab !== 'undefined' && currentAppTab !== 'home') {
  isHandlingPopState = true;
  try {
  switchAppTab('home', { fromPopState: true });
@@ -259,10 +268,16 @@ function switchAppTab(tab, opts = {}) {
   }
 
   const prevTab = typeof currentAppTab !== 'undefined' ? currentAppTab : 'home';
-  if (!opts.fromPopState && target !== 'home' && prevTab === 'home') {
-    try { history.pushState({ allbooksTab: target }, ''); } catch (e) {}
-  } else if (!opts.fromPopState && target !== 'home' && prevTab !== 'home') {
-    try { history.replaceState({ allbooksTab: target }, ''); } catch (e) {}
+  if (!opts.fromPopState && target !== prevTab) {
+    if (target === 'home') {
+      appTabHistoryStack.length = 0;
+    } else {
+      if (appTabHistoryStack[appTabHistoryStack.length - 1] !== prevTab) {
+        appTabHistoryStack.push(prevTab);
+      }
+      if (appTabHistoryStack.length > 20) appTabHistoryStack.shift();
+      try { history.pushState({ allbooksTab: target, prevTab: prevTab }, ''); } catch (e) {}
+    }
   }
   currentAppTab = target;
   document.body.dataset.tab = target;

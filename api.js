@@ -147,7 +147,9 @@ let syncStateDebounceTimer = null;
  fixedTargetLibCodes: getFixedTargetLibCodes(),
  followedAuthors: getFollowedAuthors(),
  dismissedNewReleases: getDismissedNewReleases(),
-        authorPhotos: getCustomAuthorPhotos()
+        authorPhotos: getCustomAuthorPhotos(),
+        authorCustomMeta: safeReadJson('allbooks_author_custom_meta_v1', {}),
+        hiddenAuthorBooks: safeReadJson('allbooks_hidden_author_books_v1', {})
  }
  };
  sendSheetPost(payload).catch(() => {});
@@ -190,6 +192,25 @@ let syncStateDebounceTimer = null;
  if (remoteState.authorPhotos && typeof remoteState.authorPhotos === 'object') {
   const merged = { ...getCustomAuthorPhotos(), ...remoteState.authorPhotos };
   try { localStorage.setItem('customAuthorPhotos', JSON.stringify(merged)); } catch (e) {}
+ }
+ if (remoteState.authorCustomMeta && typeof remoteState.authorCustomMeta === 'object') {
+  const localMeta = safeReadJson('allbooks_author_custom_meta_v1', {}) || {};
+  if (Object.keys(remoteState.authorCustomMeta).length === 0 && Object.keys(localMeta).length > 0) {
+    pushSyncStateToSheet(true);
+  } else {
+    try { localStorage.setItem('allbooks_author_custom_meta_v1', JSON.stringify(remoteState.authorCustomMeta)); } catch (e) {}
+  }
+ }
+ if (remoteState.hiddenAuthorBooks && typeof remoteState.hiddenAuthorBooks === 'object') {
+  const localHidden = safeReadJson('allbooks_hidden_author_books_v1', {}) || {};
+  if (Object.keys(remoteState.hiddenAuthorBooks).length === 0 && Object.keys(localHidden).length > 0) {
+    pushSyncStateToSheet(true);
+  } else {
+    try { localStorage.setItem('allbooks_hidden_author_books_v1', JSON.stringify(remoteState.hiddenAuthorBooks)); } catch (e) {}
+  }
+ }
+ if (document.body?.dataset?.tab === 'authors' && typeof renderFollowedAuthorsTab === 'function') {
+  renderFollowedAuthorsTab(true);
  }
  }
 
@@ -382,7 +403,18 @@ let syncStateDebounceTimer = null;
  function getFixedTargetLibCodes() {
  try {
  const stored = JSON.parse(localStorage.getItem('fixedTargetLibCodes') || '{}');
- return { ...DEFAULT_TARGET_LIB_CODES, ...(stored && typeof stored === 'object' ? stored : {}) };
+ const merged = { ...DEFAULT_TARGET_LIB_CODES, ...(stored && typeof stored === 'object' ? stored : {}) };
+ // 꿈나무도서관이 작은도서관 등 다른 도서관으로 잘못 저장된 경우 자동 초기화해 재탐색
+ if (merged.dream && merged.dream.name) {
+   const dn = String(merged.dream.name).replace(/\s+/g, '');
+   if (dn.includes('작은도서관') || !dn.includes('용산꿈나무')) {
+     delete merged.dream;
+   }
+ }
+ // 남산·청파는 공식 고정 코드 유지
+ merged.cheongpa = { ...DEFAULT_TARGET_LIB_CODES.cheongpa };
+ merged.namsan = { ...DEFAULT_TARGET_LIB_CODES.namsan };
+ return merged;
  } catch (e) {
  return { ...DEFAULT_TARGET_LIB_CODES };
  }

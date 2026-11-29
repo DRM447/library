@@ -1,4 +1,4 @@
-const CACHE_NAME = 'allbooks-cache-v171';
+const CACHE_NAME = 'allbooks-cache-v178';
 const CORE_URLS = [
   './all_books.html',
   './styles.css',

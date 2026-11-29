@@ -1325,6 +1325,7 @@ function setHiddenBooksForAuthor(authorName, list) {
   if (!list || list.length === 0) delete map[key];
   else map[key] = list;
   try { localStorage.setItem(AUTHOR_HIDDEN_BOOKS_KEY, JSON.stringify(map)); } catch (e) {}
+  if (typeof pushSyncStateToSheet === 'function') pushSyncStateToSheet(true);
 }
 
 function getAuthorCustomMetaMap() {
@@ -1359,6 +1360,7 @@ function saveAuthorCustomMeta(authorName, bioText, kyoboRaw) {
   if (!bio && !kyoboCode) delete map[key];
   else map[key] = { bio, kyoboCode };
   try { localStorage.setItem(AUTHOR_CUSTOM_META_KEY, JSON.stringify(map)); } catch (e) {}
+  if (typeof pushSyncStateToSheet === 'function') pushSyncStateToSheet(true);
 }
 
 function makeAuthorBookKey(bk) {

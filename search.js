@@ -36,13 +36,13 @@ function renderPostSearchOwnedPanel(keyword, extraAuthorStrings = []) {
 
   const pillBtns = [];
   if (exactCount > 0) {
-    pillBtns.push(`<button type="button" class="post-search-filter-pill" data-ps-filter="exact" onclick="filterPostSearchOwned('exact')">일치 ${exactCount}권</button>`);
+    pillBtns.push(`<span class="post-search-filter-pill">일치 ${exactCount}권</span>`);
   }
   if (sameAuthorCount > 0) {
-    pillBtns.push(`<button type="button" class="post-search-filter-pill same-author" data-ps-filter="same_author" onclick="filterPostSearchOwned('same_author')">동일 저자 ${sameAuthorCount}권</button>`);
+    pillBtns.push(`<span class="post-search-filter-pill same-author">동일 저자 ${sameAuthorCount}권</span>`);
   }
   if (exactCount === 0 && sameAuthorCount === 0 && relatedCount > 0) {
-    pillBtns.push(`<button type="button" class="post-search-filter-pill same-author" data-ps-filter="related" onclick="filterPostSearchOwned('related')">관련 ${relatedCount}권</button>`);
+    pillBtns.push(`<span class="post-search-filter-pill same-author">관련 ${relatedCount}권</span>`);
   }
   pillsEl.innerHTML = pillBtns.join('');
 
@@ -85,7 +85,7 @@ function renderPostSearchOwnedItems() {
           : m.kind === postSearchOwnedFilter
       );
   const cache = getBookCoverCache();
-  listEl.innerHTML = filtered.slice(0, 20).map(({ book: b, kind }) => {
+  listEl.innerHTML = filtered.map(({ book: b, kind }) => {
     const idx = myOwnedBooks.indexOf(b);
     const kindPillHtml = kind === 'exact'
       ? '<span class="match-pill">일치</span>'
@@ -93,7 +93,7 @@ function renderPostSearchOwnedItems() {
         ? '<span class="match-pill similar">동일 저자</span>'
         : '<span class="match-pill similar">관련</span>');
     return buildMyLibCardHtml(b, idx, cache, { isPostSearch: true, kindPillHtml });
-  }).join('') + (filtered.length > 20 ? `<div style="grid-column:1/-1; text-align:center; font-size:11.5px; color:#047857; padding:4px;">외 ${filtered.length - 20}권 더 있음</div>` : '');
+  }).join('');
 }
 
 function toggleMainBookPlot() {
@@ -853,7 +853,7 @@ searchInputEl.addEventListener('input', function () {
  * ========================================================= */
  function getTargetLibraryInfo(libName, regionType) {
  const cleanName = (libName || '').replace(/\s+/g, '');
- if (regionType === 'yongsan' && cleanName.includes('꿈나무')) return { priority: 1, isInterlibrary: false, libKey: 'dream' };
+ if (regionType === 'yongsan' && cleanName.includes('용산꿈나무') && !cleanName.includes('작은도서관')) return { priority: 1, isInterlibrary: false, libKey: 'dream' };
  if (regionType === 'yongsan' && cleanName.includes('청파')) return { priority: 2, isInterlibrary: true, libKey: 'cheongpa' };
  if (regionType === 'yongsan' && cleanName.includes('남산도서관')) return { priority: 3, isInterlibrary: false, libKey: 'namsan' };
  if (regionType === 'mapo' && (cleanName.includes('아현분관') || (cleanName.includes('마포') && cleanName.includes('아현')))) {
@@ -1061,7 +1061,7 @@ searchInputEl.addEventListener('input', function () {
  <li class="${itemClass}" style="flex-direction:column; align-items:stretch;">
  <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" class="library-item-link">
  <div class="fav-lib-wrap">
- <span class="${textClass}">${escapeHtml(lib.name)}</span>
+ <span class="${textClass}">${escapeHtml(lib.name)}${lib.libCode ? ` <small style="font-weight:500; opacity:0.55; font-size:10.5px;">(${escapeHtml(lib.libCode)})</small>` : ''}</span>
  ${subTextHtml}
  </div>
  ${badgeHtml}

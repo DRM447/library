@@ -257,6 +257,7 @@ function switchAppTab(tab, opts = {}) {
   const target = ['home', 'search', 'authors', 'bookmark', 'library'].includes(tab) ? tab : 'home';
   closeQuickPopover();
   closeAddBookSheet();
+  if (typeof toggleQuickSitesMenu === 'function') toggleQuickSitesMenu(false);
   if (typeof closeMyLibManageSheet === 'function') closeMyLibManageSheet();
 
   // 다른 탭으로 이동할 때 멀티 선택 모드 정리
@@ -512,9 +513,12 @@ function cancelAppDialog() {
 function toggleQuickSitesMenu(force) {
   const wrap = document.getElementById('quickSitesLauncher');
   const btn = document.getElementById('quickSitesToggleBtn');
+  const backdrop = document.getElementById('quickSitesBackdrop');
   if (!wrap) return;
   const nextOpen = (typeof force === 'boolean') ? force : !wrap.classList.contains('open');
   wrap.classList.toggle('open', nextOpen);
+  if (backdrop) backdrop.classList.toggle('open', nextOpen);
+  document.body.classList.toggle('quick-sites-open', nextOpen);
   if (btn) btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
 }
 
@@ -523,3 +527,12 @@ document.addEventListener('click', (e) => {
   if (!wrap || !wrap.classList.contains('open')) return;
   if (!wrap.contains(e.target)) toggleQuickSitesMenu(false);
 });
+
+window.addEventListener('scroll', () => {
+  const wrap = document.getElementById('quickSitesLauncher');
+  if (wrap && wrap.classList.contains('open')) toggleQuickSitesMenu(false);
+}, { passive: true });
+
+document.getElementById('quickSitesBackdrop')?.addEventListener('touchmove', () => {
+  toggleQuickSitesMenu(false);
+}, { passive: true });

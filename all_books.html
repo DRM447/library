@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=171">
+  <link rel="stylesheet" href="styles.css?v=178">
 </head>
 <body data-tab="home">
 
@@ -31,23 +31,28 @@
     </button>
   </div>
 
+  <div id="quickSitesBackdrop" class="quick-sites-backdrop" onclick="toggleQuickSitesMenu(false)" aria-hidden="true"></div>
   <div class="barcode-corner">
     <div id="quickSitesLauncher" class="quick-sites-launcher">
       <button type="button" id="quickSitesToggleBtn" class="barcode-icon-btn quick-sites-toggle-btn" onclick="toggleQuickSitesMenu()" title="자주 가는 사이트 바로가기" aria-label="자주 가는 사이트 바로가기" aria-expanded="false">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
       </button>
       <div id="quickSitesPopList" class="quick-sites-pop-list" aria-label="주요 도서관 및 서점 바로가기">
-        <a href="https://www.yslibrary.or.kr/dream/menu/10102/program/30037/searchSimple.do" target="_blank" rel="noopener" class="quick-site-pop-item" title="꿈나무도서관" aria-label="꿈나무도서관" onclick="toggleQuickSitesMenu(false)">
-          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yongsan_ggumnamu" alt="꿈나무도서관">
+        <a href="https://www.yslibrary.or.kr/dream/menu/10102/program/30037/searchSimple.do" target="_blank" rel="noopener" class="quick-site-pop-row" onclick="toggleQuickSitesMenu(false)">
+          <span class="quick-site-pop-label">꿈나무</span>
+          <span class="quick-site-pop-circle"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yongsan_ggumnamu" alt=""></span>
         </a>
-        <a href="https://nslib.sen.go.kr/nslib/intro/search/index.do?menu_idx=4" target="_blank" rel="noopener" class="quick-site-pop-item" title="남산도서관" aria-label="남산도서관" onclick="toggleQuickSitesMenu(false)">
-          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="namsan" alt="남산도서관">
+        <a href="https://nslib.sen.go.kr/nslib/intro/search/index.do?menu_idx=4" target="_blank" rel="noopener" class="quick-site-pop-row" onclick="toggleQuickSitesMenu(false)">
+          <span class="quick-site-pop-label">남산</span>
+          <span class="quick-site-pop-circle"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="namsan" alt=""></span>
         </a>
-        <a href="https://www.aladin.co.kr/account/wmaininfo.aspx?pType=MyAccount" target="_blank" rel="noopener" class="quick-site-pop-item" title="알라딘" aria-label="알라딘" onclick="toggleQuickSitesMenu(false)">
-          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘">
+        <a href="https://www.aladin.co.kr/account/wmaininfo.aspx?pType=MyAccount" target="_blank" rel="noopener" class="quick-site-pop-row" onclick="toggleQuickSitesMenu(false)">
+          <span class="quick-site-pop-label">알라딘</span>
+          <span class="quick-site-pop-circle"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt=""></span>
         </a>
-        <a href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener" class="quick-site-pop-item" title="교보문고" aria-label="교보문고" onclick="toggleQuickSitesMenu(false)">
-          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고">
+        <a href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener" class="quick-site-pop-row" onclick="toggleQuickSitesMenu(false)">
+          <span class="quick-site-pop-label">교보</span>
+          <span class="quick-site-pop-circle"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt=""></span>
         </a>
       </div>
     </div>
@@ -77,7 +82,7 @@
         <span class="post-search-owned-title-wrap">
           
           <span id="postSearchOwnedTitle">내 서재에 관련 도서 0권</span>
-          <span id="postSearchOwnedPills" class="post-search-owned-pills" onclick="event.stopPropagation()"></span>
+          <span id="postSearchOwnedPills" class="post-search-owned-pills"></span>
         </span>
         <span class="post-search-owned-chevron"><i data-lucide="chevron-down" size="15"></i></span>
       </div>
@@ -979,11 +984,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=171"></script>
-  <script src="api.js?v=171"></script>
-  <script src="library.js?v=171"></script>
-  <script src="search.js?v=171"></script>
-  <script src="bookmark.js?v=171"></script>
-  <script src="app.js?v=171"></script>
+  <script src="icons.js?v=178"></script>
+  <script src="api.js?v=178"></script>
+  <script src="library.js?v=178"></script>
+  <script src="search.js?v=178"></script>
+  <script src="bookmark.js?v=178"></script>
+  <script src="app.js?v=178"></script>
 </body>
 </html>

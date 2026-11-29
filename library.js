@@ -970,6 +970,18 @@ function handleMyLibSearchInput() {
    document.getElementById('quickPopoverMenu')?.classList.add('hidden');
  }
 
+
+function searchOwnedBookByIndex(idx) {
+  const b = myOwnedBooks[idx];
+  if (!b) return;
+  const q = String(b.isbn || b.title || '').trim();
+  if (!q) return;
+  if (typeof switchAppTab === 'function') switchAppTab('search', { skipFocus: true });
+  const inp = document.getElementById('searchInput');
+  if (inp) inp.value = q;
+  if (typeof executeSearch === 'function') executeSearch(q);
+}
+
  function openCardQuickActionPopover(ev, idx) {
   ev.stopPropagation();
   const b = myOwnedBooks[idx];
@@ -1006,6 +1018,7 @@ function handleMyLibSearchInput() {
         <p class="quick-popover-book-title">${escapeHtml(formatOwnedTitle(b))}</p>
         <p class="quick-popover-book-author">${escapeHtml(formatAuthorText(b.author))}</p>
       </div>
+      <button type="button" class="quick-popover-search-btn" onclick="closeQuickPopover(); searchOwnedBookByIndex(${idx});" title="도서 통합검색" aria-label="도서 통합검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
     </div>
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openOwnedEditModalByIndex(${idx});">
@@ -2116,6 +2129,10 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  function handleOwnedMetaPlotBoxClick(ev) {
   if (isOwnedPlotEditing) return;
   if (ev.target.closest('a, button, input, textarea')) return;
+  if (!stripHtmlText(currentModalDescription)) {
+    toggleOwnedPlotEditMode(true);
+    return;
+  }
   toggleOwnedPlotExpand();
 }
 
@@ -2366,7 +2383,7 @@ function toggleOwnedPlotExpand() {
    heading.innerHTML = `<span class="owned-plot-title-group">${titleLabelHtml}${editPencilHtml}</span>${seriesBadgeHtml}`;
    syncInlineMetaButtons();
 
-   const descText = cleanDesc || '등록된 줄거리 정보가 없습니다.';
+   const descText = cleanDesc || '등록된 책 소개가 없습니다. 여기를 눌러 직접 입력해 보세요.';
    const isTruncatedBySource = /([.]{3}|…)\s*$/.test(descText);
    const fullLinkHtml = (aladinUrl && isTruncatedBySource && isOwnedPlotExpanded)
      ? ` <a href="${escapeHtml(aladinUrl)}" target="_blank" rel="noopener" class="owned-author-bio-link" style="margin-left:3px;" title="알라딘 책 페이지로 이동">전문 보기 ↗</a>`

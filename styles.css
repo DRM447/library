@@ -1,6 +1,6 @@
 :root {
- --primary: #4f46e5;
- --primary-hover: #4338ca;
+ --primary: #4A6278;
+ --primary-hover: #3B5063;
  --owned: #059669;
  --owned-bg: #ecfdf5;
  --owned-border: #a7f3d0;
@@ -14,8 +14,8 @@
  --text: #1f2937;
  --sec-text: #6b7280;
  --border: #e5e7eb;
- --tag-bg: #e0e7ff;
- --tag-text: #4f46e5;
+ --tag-bg: #E8EEF3;
+ --tag-text: #4A6278;
  --shadow: rgba(0, 0, 0, 0.08);
  }
 
@@ -62,8 +62,8 @@
  transition: transform 0.12s, border-color 0.2s, background-color 0.2s;
  white-space: nowrap; flex-shrink: 0;
  }
- .top-quick-btn:hover { border-color: #c7d2fe; background-color: #eef2ff; }
- .top-quick-btn:active { transform: scale(0.95); background-color: #e0e7ff; }
+ .top-quick-btn:hover { border-color: #C5D5E4; background-color: #F1F5F8; }
+ .top-quick-btn:active { transform: scale(0.95); background-color: #E8EEF3; }
  .top-quick-btn img { width: 15px; height: 15px; border-radius: 3px; flex-shrink: 0; object-fit: contain; }
 
  /* 상단 좌측 API 사용량 배지 · 상단 우측 바코드 아이콘 버튼 (스크롤 간섭 방지) */
@@ -144,7 +144,7 @@
  cursor: pointer; text-align: center;
  transition: background-color 0.15s, border-color 0.15s;
  }
- .home-more-btn:hover { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+ .home-more-btn:hover { background: #F1F5F8; border-color: #C5D5E4; color: #3B5063; }
  .home-more-btn:active { transform: scale(0.99); }
 
  /* 갤럭시 폴드 7 접힘(커버 디스플레이 ~420px) 대응 */
@@ -186,7 +186,7 @@
  .search-box { display: flex; gap: 7px; align-items: stretch; position: relative; z-index: 101; }
  .search-input-wrap { position: relative; flex: 1; display: flex; align-items: center; min-width: 0; }
  .search-box input {
- width: 100%; border: 2px solid #6366f1; border-radius: 13px; padding: 11px 36px 11px 14px;
+ width: 100%; border: 2px solid #5D7A96; border-radius: 13px; padding: 11px 36px 11px 14px;
  font-size: 15.5px; font-weight: 600; outline: none; background: #ffffff;
  min-width: 0; color: var(--text); transition: border-color 0.2s, box-shadow 0.2s;
  font-family: inherit;
@@ -194,7 +194,7 @@
  @media (min-width: 660px) {
  .search-box input { padding: 12px 38px 12px 16px; font-size: 16.5px; }
  }
- .search-box input:focus { border-color: #4f46e5; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+ .search-box input:focus { border-color: #4A6278; box-shadow: 0 0 0 4px rgba(74, 98, 120, 0.1); }
  .search-box input::placeholder { font-weight: 400; font-size: 14px; color: #9ca3af; }
  .search-clear-btn {
  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
@@ -207,7 +207,7 @@
  .search-clear-btn:hover { background: #d1d5db; color: #111827; }
  .search-clear-btn:active { transform: translateY(-50%) scale(0.92); }
  .search-btn {
- background-color: #4f46e5; color: white; border: none; border-radius: 13px;
+ background-color: #4A6278; color: white; border: none; border-radius: 13px;
  width: 44px; display: flex; align-items: center; justify-content: center;
  cursor: pointer; flex-shrink: 0; transition: background-color 0.2s, transform 0.1s;
  }
@@ -248,7 +248,7 @@
  display: flex; justify-content: space-between; align-items: center; gap: 8px;
  }
  .live-ac-search-btn {
- background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 9px;
+ background: #F1F5F8; color: #3B5063; border: 1px solid #C5D5E4; border-radius: 9px;
  padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
  }
 
@@ -318,8 +318,8 @@
  font-size: 14px; font-weight: 600; cursor: pointer; border: none; display: inline-flex;
  align-items: center; justify-content: center; gap: 6px; transition: transform 0.1s, background-color 0.2s;
  }
- .recent-tag:active { transform: scale(0.95); background-color: #c7d2fe; }
- .recent-tag i { color: #818cf8 !important; }
+ .recent-tag:active { transform: scale(0.95); background-color: #C5D5E4; }
+ .recent-tag i { color: #6B89A4 !important; }
 
  /* 홈 독서 대시보드 (검색 전) — 폴드 7 접힘(2x2 + 1열) / 펼침(4열 + 2열) */
  .home-dashboard { max-width: 1200px; margin: 0 auto 20px auto; display: flex; flex-direction: column; gap: 15px; }
@@ -365,8 +365,8 @@
  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
  }
  .random-pick-box {
- background: linear-gradient(135deg, #ecfdf5 0%, #eef2ff 100%);
- border: 1px solid #c7d2fe; border-radius: 14px; padding: 14px;
+ background: linear-gradient(135deg, #ecfdf5 0%, #F1F5F8 100%);
+ border: 1px solid #C5D5E4; border-radius: 14px; padding: 14px;
  display: flex; flex-direction: row; align-items: flex-start; gap: 12px;
  }
  .random-pick-thumb-wrap {
@@ -427,12 +427,12 @@
  white-space: nowrap;
  }
  .owned-chip-btn.primary { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
- .owned-chip-btn.indigo { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+ .owned-chip-btn.indigo { background: #F1F5F8; border-color: #C5D5E4; color: #3B5063; }
  .match-pill {
  font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
  background: #d1fae5; color: #047857;
  }
- .match-pill.similar { background: #e0e7ff; color: #4338ca; }
+ .match-pill.similar { background: #E8EEF3; color: #3B5063; }
 
  /* 선택 도서 관련 인물(저자·옮긴이·감수·엮은이) 보유 도서 섹션 */
  .same-author-box {
@@ -476,7 +476,7 @@
  .search-result-item { min-width: 104px; width: 104px; text-align: center; cursor: pointer; transition: all 0.2s; opacity: 0.75; position: relative; flex-shrink: 0; }
  .search-result-item:active { transform: scale(0.95); }
  .search-result-item.active { opacity: 1; transform: translateY(-3px); }
- .search-result-item.active img { border: 3px solid #4f46e5; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4); }
+ .search-result-item.active img { border: 3px solid #4A6278; box-shadow: 0 4px 12px rgba(74, 98, 120, 0.4); }
  .search-result-item img { width: 104px; height: 148px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 6px var(--shadow); border: 1px solid var(--border); background-color: #f9fafb; display: block; }
  .search-result-item .result-title { font-size: 12px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: var(--text); }
  .search-result-item .result-author { font-size: 11px; margin: 2px 0 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #4b5563; font-weight: 500; }
@@ -485,7 +485,7 @@
  .kyobo-mini-btn {
  background-color: var(--primary); color: white; padding: 8px 16px; border-radius: 10px;
  font-weight: 700; text-decoration: none; font-size: 13px;
- box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+ box-shadow: 0 4px 10px rgba(74, 98, 120, 0.3); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
  transition: transform 0.1s, background-color 0.2s; border: none; cursor: pointer; font-family: inherit;
  }
  .kyobo-mini-btn:active { transform: scale(0.95); background-color: var(--primary-hover); }
@@ -584,7 +584,7 @@
  padding: 8px 4px 2px 4px; font-size: 11px; color: var(--sec-text);
  }
  .lib-refresh-btn {
- background: #eef2ff; border: 1px solid #c7d2fe; color: #4338ca;
+ background: #F1F5F8; border: 1px solid #C5D5E4; color: #3B5063;
  font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
  cursor: pointer; font-family: inherit; white-space: nowrap;
  }
@@ -688,7 +688,7 @@
  width: 100%; min-height: 95px; border: 1.5px solid #d1d5db; border-radius: 12px; padding: 12px;
  font-family: inherit; font-size: 14px; color: var(--text); resize: vertical; outline: none;
  }
- .memo-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+ .memo-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(74, 98, 120, 0.1); }
  .memo-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
  .memo-btn {
  padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; font-family: inherit;
@@ -791,7 +791,7 @@
  cursor: pointer; white-space: nowrap; font-family: inherit; flex-shrink: 0;
  }
  .mylib-filter-chip.active { background: #059669; border-color: #059669; color: #ffffff; }
- .mylib-filter-chip.tag-chip.active { background: #4f46e5; border-color: #4f46e5; color: #ffffff; }
+ .mylib-filter-chip.tag-chip.active { background: #4A6278; border-color: #4A6278; color: #ffffff; }
  .mylib-filter-chip.dup-chip { border-color: #fcd34d; background: #fffbeb; color: #b45309; }
  .mylib-filter-chip.dup-chip.active { background: #d97706; border-color: #d97706; color: #ffffff; }
 
@@ -862,11 +862,11 @@
  .inline-undo-bar {
  display: flex; justify-content: space-between; align-items: center; gap: 8px;
  padding: 8px 11px; margin-bottom: 8px; border-radius: 11px;
- background: #eef2ff; border: 1px solid #c7d2fe; font-size: 12px; font-weight: 700; color: #3730a3;
+ background: #F1F5F8; border: 1px solid #C5D5E4; font-size: 12px; font-weight: 700; color: #2E4050;
  }
  .inline-undo-bar.full-span { grid-column: 1 / -1; margin-bottom: 2px; }
  .inline-undo-btn {
- background: #4f46e5; color: #ffffff; border: none; border-radius: 7px;
+ background: #4A6278; color: #ffffff; border: none; border-radius: 7px;
  padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; font-family: inherit; flex-shrink: 0;
  }
  .inline-undo-btn:active { transform: scale(0.95); }
@@ -883,7 +883,7 @@
  .mylib-badge.status-planned { background: #fef3c7; color: #b45309; }
  .mylib-badge.status-stop { background: #fee2e2; color: #b91c1c; }
  .mylib-badge.rating { background: #ffe4e6; color: #e11d48; }
- .mylib-badge.series { background: #eef2ff; color: #4338ca; }
+ .mylib-badge.series { background: #F1F5F8; color: #3B5063; }
  .mylib-badge.date { background: #f0f9ff; color: #0369a1; }
 
  /* 내 서재 편집/추가 폼 */
@@ -940,7 +940,7 @@
  .api-usage-pill.warn { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
  .api-usage-pill.danger { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
  .random-pick-box.clickable { cursor: pointer; transition: border-color 0.15s, transform 0.1s; }
- .random-pick-box.clickable:hover { border-color: #818cf8; }
+ .random-pick-box.clickable:hover { border-color: #6B89A4; }
  .random-pick-box.clickable:active { transform: scale(0.99); }
  .owned-cover-col {
  position: relative; width: 66px; height: 96px; flex-shrink: 0;
@@ -1229,7 +1229,7 @@
  .owned-plot-toggle-btn:hover { background: #d1d5db; color: #1f2937; }
  .owned-cand-box {
  margin-bottom: 11px; padding: 8px 10px; border-radius: 11px;
- background: #f8fafc; border: 1px solid #c7d2fe;
+ background: #f8fafc; border: 1px solid #C5D5E4;
  }
  .owned-cand-header {
  display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -1245,7 +1245,7 @@
  cursor: pointer; border-radius: 8px; padding: 3px;
  border: 1.5px solid transparent; transition: background-color 0.14s, border-color 0.14s;
  }
- .owned-cand-card:hover { background: #eef2ff; border-color: #a5b4fc; }
+ .owned-cand-card:hover { background: #F1F5F8; border-color: #A8BCCF; }
  .owned-cand-card img {
  width: 64px; height: 92px; object-fit: cover; border-radius: 6px;
  border: 1px solid var(--border); background: #f1f5f9; display: block; margin: 0 auto 4px auto;
@@ -1343,7 +1343,7 @@
  display: inline-flex; align-items: center; justify-content: center; padding: 0;
  transition: background-color 0.14s, color 0.14s;
  }
- .owned-title-search-mini:hover { background: #eef2ff; color: #4338ca; }
+ .owned-title-search-mini:hover { background: #F1F5F8; color: #3B5063; }
  .owned-review-autosize {
  resize: none; overflow-y: hidden; min-height: 44px; line-height: 1.45;
  }
@@ -1369,7 +1369,7 @@
  text-decoration: none; flex-shrink: 0;
  transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
  }
- .owned-title-store-icon:hover { background: #eef2ff; border-color: #a5b4fc; }
+ .owned-title-store-icon:hover { background: #F1F5F8; border-color: #A8BCCF; }
  .owned-title-store-icon:active { transform: scale(0.93); }
  .owned-title-store-icon img {
  width: 13px; height: 13px; border-radius: 2px; object-fit: contain; display: block;
@@ -1419,7 +1419,7 @@
  font-size: 11px; font-weight: 700; text-decoration: none;
  transition: background-color 0.14s, border-color 0.14s;
  }
- .owned-ext-link-pill:hover { background: #eef2ff; border-color: #a5b4fc; color: #4338ca; }
+ .owned-ext-link-pill:hover { background: #F1F5F8; border-color: #A8BCCF; color: #3B5063; }
  .owned-author-other-box {
  margin-top: 4px; margin-bottom: 12px; padding: 10px 11px; border-radius: 11px;
  background: #f8fafc; border: 1px solid #e2e8f0;
@@ -1503,7 +1503,7 @@
  .tag-chip-item {
  display: inline-flex; align-items: center; gap: 4px;
  padding: 3px 8px; border-radius: 999px;
- background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe;
+ background: #F1F5F8; color: #3B5063; border: 1px solid #C5D5E4;
  font-size: 12px; font-weight: 700;
  }
  .tag-chip-item.is-ebook-chip { background: var(--ebook-bg); color: var(--ebook); border-color: #ddd6fe; }
@@ -1615,7 +1615,7 @@
    display: flex; align-items: center; justify-content: space-between; gap: 10px;
    cursor: pointer; font-family: inherit; transition: background-color 0.12s;
  }
- .bottom-sheet-item:hover, .bottom-sheet-item:active { background: #eef2ff; color: #1d4ed8; }
+ .bottom-sheet-item:hover, .bottom-sheet-item:active { background: #F1F5F8; color: #1d4ed8; }
  .bottom-sheet-item-left { display: inline-flex; align-items: center; gap: 10px; }
  .bottom-sheet-badge {
    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
@@ -1677,12 +1677,12 @@
  background: #f1f5f9; color: #334155;
  }
  .lib-more-inline-btn {
- border: 1px solid #a5b4fc; background: #eef2ff; color: #4338ca;
+ border: 1px solid #A8BCCF; background: #F1F5F8; color: #3B5063;
  font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
  cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0;
  transition: background-color 0.14s, border-color 0.14s, color 0.14s, transform 0.1s;
  }
- .lib-more-inline-btn:hover { background: #e0e7ff; border-color: #818cf8; color: #3730a3; }
+ .lib-more-inline-btn:hover { background: #E8EEF3; border-color: #6B89A4; color: #2E4050; }
  .lib-more-inline-btn:active { transform: scale(0.96); }
 
  /* API 잔량: 배경 없이 텍스트만 */
@@ -1720,7 +1720,7 @@
 
  /* 플랫폼 통일 배지 색상 (소장/대여 동일 톤) */
  .mylib-badge.src-aladin { background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8; }
- .mylib-badge.src-kyobo { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+ .mylib-badge.src-kyobo { background: #F1F5F8; color: #2E4050; border: 1px solid #C5D5E4; }
  .mylib-badge.src-ridi { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
  .mylib-badge.src-yes24 { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
  .mylib-badge.src-paper-fmt { background: #faf6ec; color: #6b5638; border: 1px solid #e6dcc4; }
@@ -1802,8 +1802,8 @@
    transition: background-color 0.14s, color 0.14s;
  }
  .owned-meta-key.clickable-meta-key:hover {
-   background: #eef2ff;
-   color: #4338ca;
+   background: #F1F5F8;
+   color: #3B5063;
  }
  .meta-author-mini-sub {
    display: inline-flex; align-items: center; justify-content: center;
@@ -1967,8 +1967,8 @@
  .author-aladin-btn:active { transform: scale(0.93); }
  .author-aladin-btn img { width: 15px; height: 15px; border-radius: 3px; object-fit: cover; display: block; }
  @keyframes sameAuthorPulse {
-   0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
-   70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+   0% { box-shadow: 0 0 0 0 rgba(74, 98, 120, 0.45); }
+   70% { box-shadow: 0 0 0 10px rgba(74, 98, 120, 0); }
    100% { box-shadow: 0 4px 20px var(--shadow); }
  }
  .same-author-pulse { animation: sameAuthorPulse 0.9s ease-out; }
@@ -2022,7 +2022,7 @@
    border: 1px solid var(--border); background: #f8fafc; color: #334155;
    cursor: pointer; flex-shrink: 0; transition: background-color 0.14s, color 0.14s;
  }
- .action-icon-pill.search-pill { background: #eef2ff; border-color: #c7d2fe; color: #4338ca; }
+ .action-icon-pill.search-pill { background: #F1F5F8; border-color: #C5D5E4; color: #3B5063; }
  .action-icon-pill.lib-pill { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
  .action-icon-pill:active { transform: scale(0.94); }
 
@@ -2060,14 +2060,14 @@
 
 /* 2. 대출 현황 대체 판본 1줄 배너 */
 .alt-edition-banner {
-  background: #eef2ff;
-  border: 1px solid #c7d2fe;
+  background: #F1F5F8;
+  border: 1px solid #C5D5E4;
   border-radius: 10px;
   margin-bottom: 8px;
   padding: 7px 10px;
   font-size: 11.5px;
   font-weight: 700;
-  color: #3730a3;
+  color: #2E4050;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -2102,7 +2102,7 @@
   transition: background-color 0.12s;
 }
 .recent-match-item:hover, .recent-match-item:active {
-  background: #eef2ff;
+  background: #F1F5F8;
 }
 .recent-match-left {
   display: inline-flex;
@@ -2180,9 +2180,9 @@
   transition: all 0.14s;
 }
 .post-search-filter-pill.same-author {
-  border-color: #c7d2fe;
-  background: #eef2ff;
-  color: #4338ca;
+  border-color: #C5D5E4;
+  background: #F1F5F8;
+  color: #3B5063;
 }
 .post-search-filter-pill.active {
   background: #059669;
@@ -2190,8 +2190,8 @@
   color: #ffffff;
 }
 .post-search-filter-pill.same-author.active {
-  background: #4f46e5;
-  border-color: #4f46e5;
+  background: #4A6278;
+  border-color: #4A6278;
   color: #ffffff;
 }
 .post-search-owned-body {
@@ -2291,11 +2291,11 @@
   height: 5px;
 }
 .owned-cand-scroll::-webkit-scrollbar-track {
-  background: #eef2ff;
+  background: #F1F5F8;
   border-radius: 999px;
 }
 .owned-cand-scroll::-webkit-scrollbar-thumb {
-  background: #a5b4fc;
+  background: #A8BCCF;
   border-radius: 999px;
 }
 .owned-author-other-scroll::-webkit-scrollbar {
@@ -2497,7 +2497,7 @@
   cursor: pointer;
   transition: border-color 0.14s, background-color 0.14s, transform 0.12s;
 }
-.wiki-photo-card:hover { border-color: #818cf8; background: #eef2ff; }
+.wiki-photo-card:hover { border-color: #6B89A4; background: #F1F5F8; }
 .wiki-photo-card:active { transform: scale(0.97); }
 .wiki-photo-card img {
   width: 68px;
@@ -2573,7 +2573,7 @@
 /* 1. 읽는 중 책 하단 선: 5px 글로시 그라데이션 + 입체 그림자/글로우 */
 .cover-status-reading {
   border-bottom: none !important;
-  box-shadow: 0 3px 10px -2px rgba(79, 70, 229, 0.32) !important;
+  box-shadow: 0 3px 10px -2px rgba(74, 98, 120, 0.32) !important;
 }
 .cover-wrap.cover-status-reading::after,
 .mylib-item-thumb-wrap.cover-status-reading::after,
@@ -2586,9 +2586,9 @@
   right: 0;
   bottom: 0;
   height: 5px;
-  background: linear-gradient(90deg, #38bdf8 0%, #6366f1 52%, #a855f7 100%);
+  background: linear-gradient(90deg, #38bdf8 0%, #5D7A96 52%, #a855f7 100%);
   box-shadow:
-    0 -2px 7px rgba(99, 102, 241, 0.55),
+    0 -2px 7px rgba(93, 122, 150, 0.55),
     0 1px 4px rgba(56, 189, 248, 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.72);
   z-index: 7;
@@ -2741,7 +2741,7 @@
   font-weight: 800 !important;
   transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
 }
-.mylib-ms-action-btn:hover { background: #eef2ff !important; border-color: #c7d2fe !important; color: #3730a3 !important; }
+.mylib-ms-action-btn:hover { background: #F1F5F8 !important; border-color: #C5D5E4 !important; color: #2E4050 !important; }
 .mylib-ms-action-btn.ms-own { background: #ecfdf5 !important; border-color: #a7f3d0 !important; color: #047857 !important; }
 .mylib-ms-action-btn.ms-borrow { background: #e0f2fe !important; border-color: #bae6fd !important; color: #0369a1 !important; }
 .mylib-ms-action-btn.ms-return { background: #fff7ed !important; border-color: #fed7aa !important; color: #c2410c !important; }
@@ -2829,7 +2829,7 @@
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: #eef2ff;
+  background: #F1F5F8;
   color: var(--primary);
   flex-shrink: 0;
 }
@@ -2937,8 +2937,8 @@
   width: 64px;
   height: 92px;
   border-radius: 6px;
-  border: 1.5px dashed #a5b4fc;
-  background: #eef2ff;
+  border: 1.5px dashed #A8BCCF;
+  background: #F1F5F8;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2947,8 +2947,8 @@
 }
 .owned-cand-aladin-card:hover .owned-cand-add-box,
 .owned-cand-aladin-card:active .owned-cand-add-box {
-  background: #e0e7ff;
-  border-color: #6366f1;
+  background: #E8EEF3;
+  border-color: #5D7A96;
 }
 
 /* 책 표지 교체 모달 썸네일 비율 (2:3 책 표지) */
@@ -2982,7 +2982,7 @@
 }
 .owned-plot-edit-btn:hover {
   background: transparent;
-  color: #4338ca;
+  color: #3B5063;
 }
 .owned-plot-done-btn {
   display: inline-flex;
@@ -2991,8 +2991,8 @@
   height: 22px;
   padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid #818cf8;
-  background: #4f46e5;
+  border: 1px solid #6B89A4;
+  background: #4A6278;
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -3001,7 +3001,7 @@
   flex-shrink: 0;
 }
 .owned-plot-done-btn:hover {
-  background: #4338ca;
+  background: #3B5063;
 }
 .owned-plot-series-edit-wrap {
   display: inline-flex;
@@ -3016,9 +3016,9 @@
   height: 24px;
   padding: 2px 7px;
   border-radius: 6px;
-  border: 1.5px solid #a5b4fc;
-  background: #eef2ff;
-  color: #3730a3;
+  border: 1.5px solid #A8BCCF;
+  background: #F1F5F8;
+  color: #2E4050;
   font-size: 11.5px;
   font-weight: 700;
   font-family: inherit;
@@ -3036,14 +3036,14 @@
 }
 .owned-plot-series-input::placeholder,
 .owned-plot-vol-input::placeholder {
-  color: #818cf8;
+  color: #6B89A4;
   font-weight: 600;
 }
 .owned-plot-series-input:focus,
 .owned-plot-vol-input:focus {
-  border-color: #4f46e5;
-  background: #e0e7ff;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.16);
+  border-color: #4A6278;
+  background: #E8EEF3;
+  box-shadow: 0 0 0 2px rgba(74, 98, 120, 0.16);
 }
 .owned-plot-desc-textarea {
   width: 100%;
@@ -3051,7 +3051,7 @@
   margin-top: 2px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1.5px solid #a5b4fc;
+  border: 1.5px solid #A8BCCF;
   background: #ffffff;
   color: #334155;
   font-size: 12.5px;
@@ -3062,8 +3062,8 @@
   box-sizing: border-box;
 }
 .owned-plot-desc-textarea:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.14);
+  border-color: #4A6278;
+  box-shadow: 0 0 0 2px rgba(74, 98, 120, 0.14);
 }
 
 
@@ -3088,13 +3088,13 @@
   transition: background-color 0.14s, border-color 0.14s, transform 0.1s;
 }
 .mylib-ms-primary-btn {
-  background: #4f46e5;
+  background: #4A6278;
   color: #ffffff;
-  border: 1px solid #4338ca;
+  border: 1px solid #3B5063;
 }
 .mylib-ms-primary-btn:hover,
 .mylib-ms-primary-btn.active {
-  background: #4338ca;
+  background: #3B5063;
 }
 .mylib-ms-primary-btn:active,
 .mylib-ms-delete-btn:active {
@@ -3152,8 +3152,8 @@
   box-sizing: border-box;
 }
 .mylib-batch-input:focus {
-  border-color: #4f46e5;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.14);
+  border-color: #4A6278;
+  box-shadow: 0 0 0 2px rgba(74, 98, 120, 0.14);
 }
 .mylib-batch-panel-footer {
   display: flex;
@@ -3169,14 +3169,14 @@
   height: 34px;
   border: none;
   border-radius: 9px;
-  background: #4f46e5;
+  background: #4A6278;
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 800;
   font-family: inherit;
   cursor: pointer;
 }
-.mylib-batch-apply-btn:hover { background: #4338ca; }
+.mylib-batch-apply-btn:hover { background: #3B5063; }
 .mylib-batch-apply-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 
@@ -3201,7 +3201,7 @@
   transition: transform 0.12s, border-color 0.14s, background-color 0.14s;
 }
 .author-ext-icon-btn:hover {
-  border-color: #a5b4fc;
+  border-color: #A8BCCF;
   background: #f8fafc;
 }
 .author-ext-icon-btn:active {
@@ -3428,7 +3428,7 @@ body[data-tab="library"] .app-tab-library {
   transform: scale(0.94);
 }
 .app-nav-btn.active {
-  color: #4f46e5;
+  color: #4A6278;
 }
 .app-nav-icon {
   position: relative;
@@ -3453,9 +3453,9 @@ body[data-tab="library"] .app-tab-library {
   width: 34px;
   height: 26px;
   border-radius: 999px;
-  background: #4f46e5;
+  background: #4A6278;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 2px 8px rgba(74, 98, 120, 0.28);
 }
 .app-nav-badge {
   position: absolute;
@@ -3465,7 +3465,7 @@ body[data-tab="library"] .app-tab-library {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #4f46e5;
+  background: #4A6278;
   color: #ffffff;
   font-size: 9.5px;
   font-weight: 800;
@@ -3766,74 +3766,15 @@ body[data-tab="library"] .app-footer {
 }
 
 /* 7. 야간 독서용 OLED 친화 다크 모드 */
-:root[data-theme="dark"] {
-  --bg: #0f172a;
-  --card-bg: #1e293b;
-  --text: #f1f5f9;
-  --sec-text: #94a3b8;
-  --border: #334155;
-  --tag-bg: #312e81;
-  --tag-text: #c7d2fe;
-  --owned-bg: #064e3b;
-  --owned-border: #059669;
-  --ebook-bg: #3b0764;
-  --ebook-border: #7c3aed;
-  --warn-bg: #451a03;
-  --warn-border: #b45309;
-  --shadow: rgba(0, 0, 0, 0.35);
-}
-:root[data-theme="dark"] body {
-  background-color: var(--bg);
-  color: var(--text);
-}
-:root[data-theme="dark"] .card,
-:root[data-theme="dark"] .memo-modal-box,
-:root[data-theme="dark"] .bottom-sheet-box,
-:root[data-theme="dark"] .mylib-item,
-:root[data-theme="dark"] .post-search-owned-card,
-:root[data-theme="dark"] .owned-ridi-panel,
-:root[data-theme="dark"] .owned-meta-table,
-:root[data-theme="dark"] .mylib-filter-drawer,
-:root[data-theme="dark"] .quick-popover-menu {
-  background: var(--card-bg);
-  border-color: var(--border);
-  color: var(--text);
-}
-:root[data-theme="dark"] .app-bottom-nav {
-  background: rgba(15, 23, 42, 0.94);
-  border-top-color: var(--border);
-}
-:root[data-theme="dark"] .app-nav-btn {
-  color: #94a3b8;
-}
-:root[data-theme="dark"] .app-nav-btn.active {
-  color: #818cf8;
-}
-:root[data-theme="dark"] input,
-:root[data-theme="dark"] textarea,
-:root[data-theme="dark"] select,
-:root[data-theme="dark"] .form-input,
-:root[data-theme="dark"] .mylib-search-input,
-:root[data-theme="dark"] .link-pill.icon-only-pill,
-:root[data-theme="dark"] .top-quick-btn,
-:root[data-theme="dark"] .app-footer .api-usage-pill {
-  background: #0f172a;
-  color: var(--text);
-  border-color: var(--border);
-}
-:root[data-theme="dark"] .mylib-item-sub,
-:root[data-theme="dark"] .mylib-count-bar,
-:root[data-theme="dark"] .owned-meta-key,
-:root[data-theme="dark"] .app-footer .api-usage-pill {
-  color: #cbd5e1;
-}
-:root[data-theme="dark"] .barcode-icon-btn,
-:root[data-theme="dark"] .mylib-ghost-icon-btn,
-:root[data-theme="dark"] .mylib-filter-toggle-btn {
-  background: #1e293b;
-  color: #e2e8f0;
-  border-color: var(--border);
-}
+
+
+
+
+
+
+
+
+
 
 
 /* 8. 홈 대시보드 텍스트형 섹션 타이틀 (다크 모드 호환) */
@@ -3851,9 +3792,7 @@ body[data-tab="library"] .app-footer {
   color: var(--primary);
   flex-shrink: 0;
 }
-:root[data-theme="dark"] .home-section-heading svg {
-  color: #818cf8;
-}
+
 
 /* 9. 내 서재 · 북마크 초기 로딩 스켈레톤 카드 */
 @keyframes mylibShimmer {
@@ -3876,11 +3815,7 @@ body[data-tab="library"] .app-footer {
   animation: mylibShimmer 1.3s ease-in-out infinite;
   border-radius: 8px;
 }
-:root[data-theme="dark"] .mylib-skel-thumb,
-:root[data-theme="dark"] .mylib-skel-line {
-  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
-  background-size: 200% 100%;
-}
+
 .mylib-skel-thumb {
   width: 52px;
   height: 74px;
@@ -3949,7 +3884,7 @@ body[data-tab="library"] .app-footer {
 }
 .search-barcode-btn:hover {
   color: var(--primary);
-  background: rgba(79, 70, 229, 0.08);
+  background: rgba(74, 98, 120, 0.08);
 }
 
 /* 12. 관심 작가 독립 탭 뷰 (프로필 · 저자 소개 · 최근작) */
@@ -3987,11 +3922,7 @@ body[data-tab="authors"] #tabBrandCorner {
   cursor: pointer;
   min-height: 36px;
 }
-:root[data-theme="dark"] .authors-add-pill-btn {
-  background: rgba(190, 18, 60, 0.2);
-  border-color: rgba(251, 113, 133, 0.4);
-  color: #fda4af;
-}
+
 .authors-search-bar {
   margin-bottom: 14px;
 }
@@ -4296,9 +4227,9 @@ body[data-tab="library"] .api-usage-corner {
 }
 .clean-link-chip:hover,
 .clean-link-chip:active {
-  background: #eef2ff;
-  border-color: #c7d2fe;
-  color: #4338ca;
+  background: #F1F5F8;
+  border-color: #C5D5E4;
+  color: #3B5063;
 }
 .clean-link-chip:active {
   transform: scale(0.97);
@@ -4330,22 +4261,9 @@ body[data-tab="library"] .api-usage-corner {
   padding: 4px 2px;
   user-select: none;
 }
-:root[data-theme="dark"] .clean-link-chip {
-  background: #0f172a;
-  border-color: #334155;
-  color: #e2e8f0;
-}
-:root[data-theme="dark"] .clean-link-chip:hover,
-:root[data-theme="dark"] .clean-link-chip:active {
-  background: rgba(79, 70, 229, 0.22);
-  border-color: #6366f1;
-  color: #c7d2fe;
-}
-:root[data-theme="dark"] .clean-link-chip.muted-chip {
-  background: transparent;
-  color: #94a3b8;
-  border-color: #475569;
-}
+
+
+
 
 
 /* 16. 서지 정보 라벨을 필터 라벨과 동일한 크기·너비로 정렬 (알라딘 이동 제거) */
@@ -4367,12 +4285,7 @@ body[data-tab="library"] .api-usage-corner {
   --tag-bg: #E8EEF3;
   --tag-text: #3B5063;
 }
-:root[data-theme="dark"] {
-  --primary: #89A9C5;
-  --primary-hover: #A4C0D8;
-  --tag-bg: #1E2E3E;
-  --tag-text: #BAE6FD;
-}
+
 
 /* 검색창 돋보기 버튼: 크고 쨍한 사각 박스 → 작고 차분한 소프트 아이콘 버튼 */
 .search-box {
@@ -4400,11 +4313,7 @@ body[data-tab="library"] .api-usage-corner {
   width: 17px !important;
   height: 17px !important;
 }
-:root[data-theme="dark"] .search-btn {
-  background: #1E2E3E !important;
-  color: #BAE6FD !important;
-  border-color: #334E68 !important;
-}
+
 
 /* 하단 5탭 바: 무겁지 않은 소프트 미스트 더스티 블루 톤 */
 .app-nav-btn.active {
@@ -4426,17 +4335,9 @@ body[data-tab="library"] .api-usage-corner {
 .app-nav-add-pill svg {
   color: #466079 !important;
 }
-:root[data-theme="dark"] .app-nav-btn.active {
-  color: #93C5FD !important;
-}
-:root[data-theme="dark"] .app-nav-badge {
-  background: #3B556E !important;
-  color: #F1F5F9 !important;
-}
-:root[data-theme="dark"] .app-nav-add-pill {
-  background: #4A6278 !important;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35) !important;
-}
+
+
+
 
 /* 도서관 알약 칩 호버·활성 컬러도 더스티 블루로 통일 */
 .clean-link-chip:hover,
@@ -4445,12 +4346,7 @@ body[data-tab="library"] .api-usage-corner {
   border-color: #B8C9D9 !important;
   color: #3B5063 !important;
 }
-:root[data-theme="dark"] .clean-link-chip:hover,
-:root[data-theme="dark"] .clean-link-chip:active {
-  background: rgba(74, 98, 120, 0.28) !important;
-  border-color: #6B89A4 !important;
-  color: #E2EEF7 !important;
-}
+
 
 /* 저장·확인 기본 버튼 톤다운 */
 .memo-btn-save:not(.green) {
@@ -4600,4 +4496,155 @@ body[data-tab="library"] .api-usage-corner {
   text-overflow: ellipsis;
   word-break: keep-all;
   line-height: 1.32 !important;
+}
+
+
+/* =========================================================
+ * 21. 가로 스크롤 도서관 칩 · 우측 상단 토도독 퀵런처 · 팝오버 돋보기 버튼
+ * ========================================================= */
+.clean-chip-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.clean-chip-scroll::-webkit-scrollbar {
+  display: none;
+}
+.clean-chip-scroll .clean-link-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.muted-group-title {
+  color: var(--sec-text) !important;
+  font-size: 13px !important;
+}
+
+/* 우측 상단 1버튼 바로가기 런처 (토도독 스태거드 팝아웃 애니메이션) */
+.quick-sites-launcher {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.quick-sites-toggle-btn {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 1px solid #d5e0ea !important;
+  color: #4A6278 !important;
+  box-shadow: 0 2px 8px rgba(74, 98, 120, 0.12) !important;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease;
+}
+.quick-sites-launcher.open .quick-sites-toggle-btn {
+  background: #E8EEF3 !important;
+  transform: rotate(45deg);
+}
+.quick-sites-pop-list {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 220;
+}
+.quick-sites-launcher.open .quick-sites-pop-list {
+  pointer-events: auto;
+}
+.quick-site-pop-item {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #d5e0ea;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  opacity: 0;
+  transform: translateY(-14px) scale(0.45);
+  transition:
+    opacity 0.22s ease,
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.quick-site-pop-item img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+}
+.quick-sites-launcher.open .quick-site-pop-item {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.quick-sites-launcher.open .quick-site-pop-item:nth-child(1) { transition-delay: 0ms; }
+.quick-sites-launcher.open .quick-site-pop-item:nth-child(2) { transition-delay: 45ms; }
+.quick-sites-launcher.open .quick-site-pop-item:nth-child(3) { transition-delay: 90ms; }
+.quick-sites-launcher.open .quick-site-pop-item:nth-child(4) { transition-delay: 135ms; }
+.quick-sites-launcher:not(.open) .quick-site-pop-item:nth-child(4) { transition-delay: 0ms; }
+.quick-sites-launcher:not(.open) .quick-site-pop-item:nth-child(3) { transition-delay: 30ms; }
+.quick-sites-launcher:not(.open) .quick-site-pop-item:nth-child(2) { transition-delay: 60ms; }
+.quick-sites-launcher:not(.open) .quick-site-pop-item:nth-child(1) { transition-delay: 90ms; }
+.quick-site-pop-item:active {
+  transform: scale(0.92);
+}
+
+/* ··· 팝오버 헤더 우측 통합검색 돋보기 아이콘 버튼 */
+.quick-popover-book-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.quick-popover-book-meta {
+  flex: 1;
+  min-width: 0;
+}
+.quick-popover-search-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid #d5e0ea;
+  background: #F1F5F8;
+  color: #4A6278;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.quick-popover-search-btn:hover,
+.quick-popover-search-btn:active {
+  background: #E8EEF3;
+  color: #2E4050;
+}
+
+
+/* 22. 관심 작가 이름 옆 교보 인물 아이콘 버튼 */
+.author-card-name-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.author-kyobo-icon-btn {
+  width: 22px !important;
+  height: 22px !important;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+.author-kyobo-icon-btn img {
+  width: 15px !important;
+  height: 15px !important;
 }

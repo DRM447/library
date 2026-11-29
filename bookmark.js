@@ -794,11 +794,9 @@ function openBookmarkMorePopover(ev, isbn, hasOwned) {
         <p class="quick-popover-book-title">${escapeHtml(b.title)}</p>
         <p class="quick-popover-book-author">${escapeHtml(formatAuthorText(b.author))}</p>
       </div>
+      <button type="button" class="quick-popover-search-btn" onclick="closeQuickPopover(); searchBookmarkByIsbn('${safeIsbn}');" title="도서 통합검색" aria-label="도서 통합검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
     </div>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); searchBookmarkByIsbn('${safeIsbn}');">
-      <span>도서 통합검색</span>
-    </button>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openMemoModalForIsbn('${safeIsbn}');">
       <span>${b.memo && b.memo.trim() ? '메모 수정' : '메모 추가'}</span>
     </button>
@@ -888,15 +886,32 @@ function loadBookmarks(shouldEnrich = true) {
     }
 
     const titleEl = document.createElement('p');
-    titleEl.className = 'bookmark-title';
-    titleEl.title = book.title;
+    titleEl.className = 'bookmark-title bm-tap-link';
+    titleEl.title = `${book.title || ''} 도서 통합검색`;
     titleEl.innerText = book.title;
+    titleEl.onclick = (e) => {
+      if (bmMultiSelectMode || bmLongPressTriggered) return;
+      e.stopPropagation();
+      const q = String(book.title || '').trim();
+      if (!q) return;
+      searchFollowedAuthorFromBookmark(q);
+    };
 
     const authorText = formatAuthorText(book.author);
+    const primaryAuthor = String(book.author || '').split(/[,;·/]/)[0]
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
+      .replace(/(지은이|저자|지음|글|그림|옮김|옮긴이)\s*[:：]?/g, '')
+      .trim() || authorText;
     const authorEl = document.createElement('p');
-    authorEl.className = 'bookmark-author';
-    authorEl.title = authorText;
+    authorEl.className = 'bookmark-author bm-tap-link';
+    authorEl.title = primaryAuthor ? `${primaryAuthor} 저자 통합검색` : '';
     authorEl.innerText = authorText;
+    authorEl.onclick = (e) => {
+      if (bmMultiSelectMode || bmLongPressTriggered) return;
+      if (!primaryAuthor) return;
+      e.stopPropagation();
+      searchFollowedAuthorFromBookmark(primaryAuthor);
+    };
 
     item.appendChild(coverWrap);
     item.appendChild(titleEl);
@@ -1248,7 +1263,8 @@ function commitAuthorPhotoSelection(photoUrl) {
 
   if (authorPhotoModalMode === 'add') {
     const list = getFollowedAuthors();
-    const exists = list.some(a => normalizeAuthorKey(a) === normalizeAuthorKey(targetAuthor));
+    const normA = s => String(s || '').trim().toLowerCase().replace(/\s+/g, '');
+    const exists = list.some(a => normA(a) === normA(targetAuthor));
     if (!exists) {
       list.unshift(targetAuthor);
       saveFollowedAuthors(list);
@@ -1636,7 +1652,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
       bioHtml = `<p class="author-card-bio is-loading">저자 소개와 최근 출간작을 불러오는 중...</p>`;
     }
 
-    const kyoboActionHtml = `<a href="${escapeHtml(kyoboUrl)}" target="_blank" rel="noopener" class="author-kyobo-link">${hasKyoboCode ? '교보 인물 ↗' : '교보 인물검색 ↗'}</a>`;
+    const kyoboIconHtml = `<a href="${escapeHtml(kyoboUrl)}" target="_blank" rel="noopener" class="owned-title-store-icon author-kyobo-icon-btn" onclick="event.stopPropagation()" title="${hasKyoboCode ? '교보 인물 페이지' : '교보 인물검색'}" aria-label="교보문고 인물 페이지"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고"></a>`;
 
     let recentHtml = '';
     if (profile && recentBooks.length > 0) {
@@ -1663,7 +1679,6 @@ function renderFollowedAuthorsTab(skipFetch = false) {
         <div class="author-recent-section">
           <div class="author-recent-label">
             <span>최근 출간작${isEditing ? ' (×로 숨기기)' : ''}</span>
-            ${kyoboActionHtml}
           </div>
           <div class="author-recent-scroll">${itemsHtml}</div>
         </div>
@@ -1673,7 +1688,6 @@ function renderFollowedAuthorsTab(skipFetch = false) {
         <div class="author-recent-section">
           <div class="author-recent-label">
             <span>최근 출간작 정보가 없습니다</span>
-            ${kyoboActionHtml}
           </div>
         </div>
       `;
@@ -1687,7 +1701,10 @@ function renderFollowedAuthorsTab(skipFetch = false) {
           </div>
           <div class="author-card-meta">
             <div class="author-card-name-row">
-              <h4 class="author-card-name" onclick="searchFollowedAuthorFromBookmark('${safe}')" title="${escapeHtml(a)} 도서 통합검색">${escapeHtml(a)}</h4>
+              <div class="author-card-name-group">
+                <h4 class="author-card-name" onclick="searchFollowedAuthorFromBookmark('${safe}')" title="${escapeHtml(a)} 도서 통합검색">${escapeHtml(a)}</h4>
+                ${kyoboIconHtml}
+              </div>
               <button type="button" class="mylib-card-more-btn" onclick="openFollowedAuthorMorePopover(event, '${safe}')" title="관심 작가 메뉴" aria-label="관심 작가 메뉴">${MORE_ICON_SVG_14}</button>
             </div>
             <div class="author-card-badges">
@@ -1703,6 +1720,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
   }).join('');
 
   refreshIcons(container);
+  if (typeof hydrateEmbeddedAssets === 'function') hydrateEmbeddedAssets();
   if (!skipFetch && allAuthors.length > 0) {
     ensureFollowedAuthorPhotos(allAuthors);
     ensureFollowedAuthorProfiles(allAuthors);
@@ -1729,15 +1747,13 @@ function openFollowedAuthorMorePopover(ev, authorName) {
       ${thumbHtml}
       <div class="quick-popover-book-meta">
         <p class="quick-popover-book-title">${escapeHtml(authorName)}</p>
-        <p class="quick-popover-book-author">관심 저자</p>
+        <p class="quick-popover-book-author">관심 작가</p>
       </div>
+      <button type="button" class="quick-popover-search-btn" onclick="closeQuickPopover(); searchFollowedAuthorFromBookmark('${safe}');" title="도서 통합검색" aria-label="도서 통합검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
     </div>
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">
       <span>${_authorEditModeSet.has(authorName) ? '수정 끝내기' : '수정'}</span>
-    </button>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); searchFollowedAuthorFromBookmark('${safe}');">
-      <span>도서 통합검색</span>
     </button>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openAuthorPhotoModal('${safe}');">
       <span>사진 교체하기</span>

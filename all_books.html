@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=167">
+  <link rel="stylesheet" href="styles.css?v=169">
 </head>
 <body data-tab="home">
 
@@ -32,28 +32,29 @@
   </div>
 
   <div class="barcode-corner">
-    <button type="button" id="themeToggleBtn" class="barcode-icon-btn" onclick="toggleAppTheme()" title="다크 모드 전환" aria-label="다크 모드 전환">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-    </button>
+    <div id="quickSitesLauncher" class="quick-sites-launcher">
+      <button type="button" id="quickSitesToggleBtn" class="barcode-icon-btn quick-sites-toggle-btn" onclick="toggleQuickSitesMenu()" title="자주 가는 사이트 바로가기" aria-label="자주 가는 사이트 바로가기" aria-expanded="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      </button>
+      <div id="quickSitesPopList" class="quick-sites-pop-list" aria-label="주요 도서관 및 서점 바로가기">
+        <a href="https://www.yslibrary.or.kr/dream/menu/10102/program/30037/searchSimple.do" target="_blank" rel="noopener" class="quick-site-pop-item" title="꿈나무도서관" aria-label="꿈나무도서관" onclick="toggleQuickSitesMenu(false)">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yongsan_ggumnamu" alt="꿈나무도서관">
+        </a>
+        <a href="https://nslib.sen.go.kr/nslib/intro/search/index.do?menu_idx=4" target="_blank" rel="noopener" class="quick-site-pop-item" title="남산도서관" aria-label="남산도서관" onclick="toggleQuickSitesMenu(false)">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="namsan" alt="남산도서관">
+        </a>
+        <a href="https://www.aladin.co.kr/account/wmaininfo.aspx?pType=MyAccount" target="_blank" rel="noopener" class="quick-site-pop-item" title="알라딘" aria-label="알라딘" onclick="toggleQuickSitesMenu(false)">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘">
+        </a>
+        <a href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener" class="quick-site-pop-item" title="교보문고" aria-label="교보문고" onclick="toggleQuickSitesMenu(false)">
+          <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고">
+        </a>
+      </div>
+    </div>
   </div>
 
   <main class="app-main">
   <div class="search-container">
-    <div class="top-quick-links" style="margin: 0 auto 10px auto;" aria-label="주요 도서관 및 서점 바로가기">
-      <a href="https://www.yslibrary.or.kr/dream/menu/10102/program/30037/searchSimple.do" target="_blank" rel="noopener" class="top-quick-btn">
-        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yongsan_ggumnamu" alt=""><span>꿈나무도서관</span>
-      </a>
-      <a href="https://nslib.sen.go.kr/nslib/intro/search/index.do?menu_idx=4" target="_blank" rel="noopener" class="top-quick-btn">
-        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="namsan" alt=""><span>남산도서관</span>
-      </a>
-      <a href="https://www.aladin.co.kr/account/wmaininfo.aspx?pType=MyAccount" target="_blank" rel="noopener" class="top-quick-btn">
-        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt=""><span>알라딘</span>
-      </a>
-      <a href="https://www.kyobobook.co.kr/" target="_blank" rel="noopener" class="top-quick-btn">
-        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt=""><span>교보문고</span>
-      </a>
-    </div>
-
     <div class="card" id="searchSection">
       <div class="search-box">
         <div class="search-input-wrap">
@@ -161,18 +162,20 @@
 
           <div class="link-group">
             <div class="link-group-title">즐겨찾는 도서관</div>
-            <div class="clean-chip-flow">
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://www.millie.co.kr/v3/search/result/{kw}" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="millie" class="chip-brand-icon" alt=""><span>밀리의 서재</span></a>
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Used&KeyWord={kw}&OutStock=0&ViewType=Detail&KeyFullWord={kw}&KeyLastWord={kw}&CategorySearch=&chkKeyTitle=&chkKeyAuthor=&chkKeyPublisher=&chkKeyISBN=&chkKeyTag=&chkKeyTOC=&chkKeySubject=" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin_used" class="chip-brand-icon" alt=""><span>알라딘 중고</span></a>
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://elib.seoul.go.kr/contents/search/content?t=EB&k={kw}" target="_blank" rel="noopener"><span>서울시 전자도서관</span></a>
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://e-lib.sen.go.kr/contents/search?type=&searchOpt=0&searchKeyword={kw}" target="_blank" rel="noopener"><span>서울교육청</span></a>
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://lib.ewha.ac.kr/searchA/ebz?st=KWRD&si=TOTAL&q={kw}" target="_blank" rel="noopener"><span>이화여대</span></a>
+            <div class="clean-chip-scroll">
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://www.millie.co.kr/v3/search/result/{kw}" target="_blank" rel="noopener">밀리의 서재</a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Used&KeyWord={kw}&OutStock=0&ViewType=Detail&KeyFullWord={kw}&KeyLastWord={kw}&CategorySearch=&chkKeyTitle=&chkKeyAuthor=&chkKeyPublisher=&chkKeyISBN=&chkKeyTag=&chkKeyTOC=&chkKeySubject=" target="_blank" rel="noopener">알라딘 중고</a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://elib.seoul.go.kr/contents/search/content?t=EB&k={kw}" target="_blank" rel="noopener">서울시 전자도서관</a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://e-lib.sen.go.kr/contents/search?type=&searchOpt=0&searchKeyword={kw}" target="_blank" rel="noopener">서울교육청</a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://lib.ewha.ac.kr/searchA/ebz?st=KWRD&si=TOTAL&q={kw}" target="_blank" rel="noopener">이화여대</a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://play.google.com/store/search?q={kw}&c=books&hl=ko" target="_blank" rel="noopener">구글 플레이북</a>
+              <a href="#" class="clean-link-chip dynamic-link" data-template="https://archive.org/search?query={kw}&and%5B%5D=mediatype%3A%22texts%22" target="_blank" rel="noopener">인터넷 아카이브</a>
             </div>
           </div>
 
           <div class="link-group">
             <div class="link-group-title">서울시 자치구 전자도서관</div>
-            <div class="clean-chip-flow">
+            <div class="clean-chip-scroll">
               <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ydplib.dkyobobook.co.kr/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">영등포</a>
               <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://splib.dkyobobook.co.kr/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">송파</a>
               <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://gdlib.dkyobobook.co.kr/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">강동A</a>
@@ -183,29 +186,22 @@
               <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ebook.yslibrary.or.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">용산</a>
               <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ebook.gdlibrary.or.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">강동B</a>
               <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://eb.nowonlib.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">노원</a>
+              <a href="#" class="clean-link-chip district-chip dynamic-link" data-template="https://ebook.mapo.go.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">마포</a>
             </div>
-            <details class="hidden-districts clean-hidden-districts">
-              <summary>미가입 자치구 10곳 더보기</summary>
-              <div class="clean-chip-flow" style="margin-top: 8px;">
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.mapo.go.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">마포</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.dobong.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">도봉</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.gangseo.seoul.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">강서</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.jongno.go.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">종로</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.dongjak.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">동작</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.geumcheonlib.seoul.kr/FxLibrary/m/product/search/?searchstr={kw}" target="_blank" rel="noopener">금천</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.guro.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">구로</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.junggulib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">중구</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.yangcheon.or.kr/elibrary-front/search/searchList.ink?schDvsn=000&orderByKey=&schClst=all&schTxt={kw}" target="_blank" rel="noopener">양천</a>
-                <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.gblib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">강북</a>
-              </div>
-            </details>
           </div>
 
           <div class="link-group">
-            <div class="link-group-title">그 외</div>
-            <div class="clean-chip-flow">
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://play.google.com/store/search?q={kw}&c=books&hl=ko" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="googleplaybook" class="chip-brand-icon" alt=""><span>구글 플레이북</span></a>
-              <a href="#" class="clean-link-chip dynamic-link" data-template="https://archive.org/search?query={kw}&and%5B%5D=mediatype%3A%22texts%22" target="_blank" rel="noopener"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="internetarchive" class="chip-brand-icon" alt=""><span>인터넷 아카이브</span></a>
+            <div class="link-group-title muted-group-title">미가입 자치구</div>
+            <div class="clean-chip-scroll">
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.dobong.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">도봉</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.gangseo.seoul.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">강서</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.jongno.go.kr/search/?srch_order=total&src_key={kw}" target="_blank" rel="noopener">종로</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.dongjak.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">동작</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://elib.geumcheonlib.seoul.kr/FxLibrary/m/product/search/?searchstr={kw}" target="_blank" rel="noopener">금천</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.guro.go.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">구로</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.junggulib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">중구</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.yangcheon.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">양천</a>
+              <a href="#" class="clean-link-chip district-chip muted-chip dynamic-link" data-template="https://ebook.gblib.or.kr/elibrary-front/search/searchList.ink?schClst=all&schDvsn=000&orderByKey=&schTxt={kw}" target="_blank" rel="noopener">강북</a>
             </div>
           </div>
         </div>
@@ -215,7 +211,7 @@
 
     <div class="right-panel">
 
-      <div id="apiLibraryBox" class="card hidden" style="border: 2px solid var(--primary); box-shadow: 0 4px 20px rgba(79, 70, 229, 0.15);">
+      <div id="apiLibraryBox" class="card hidden" style="border: 2px solid var(--primary); box-shadow: 0 4px 20px rgba(74, 98, 120, 0.14);">
         <div class="section-title" style="color: var(--primary); align-items: center; justify-content: space-between; gap: 8px;">
           <span style="display:flex; align-items:center; gap:8px; line-height: 1.3; min-width: 0;"><span id="libBoxTitle">대출 현황</span></span>
         </div>
@@ -983,11 +979,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=167"></script>
-  <script src="api.js?v=167"></script>
-  <script src="library.js?v=167"></script>
-  <script src="search.js?v=167"></script>
-  <script src="bookmark.js?v=167"></script>
-  <script src="app.js?v=167"></script>
+  <script src="icons.js?v=169"></script>
+  <script src="api.js?v=169"></script>
+  <script src="library.js?v=169"></script>
+  <script src="search.js?v=169"></script>
+  <script src="bookmark.js?v=169"></script>
+  <script src="app.js?v=169"></script>
 </body>
 </html>

@@ -853,7 +853,7 @@ searchInputEl.addEventListener('input', function () {
  * ========================================================= */
  function getTargetLibraryInfo(libName, regionType) {
  const cleanName = (libName || '').replace(/\s+/g, '');
- if (regionType === 'yongsan' && cleanName.includes('용산꿈나무') && !cleanName.includes('작은도서관')) return { priority: 1, isInterlibrary: false, libKey: 'dream' };
+ if (regionType === 'yongsan' && cleanName.includes('꿈나무')) return { priority: 1, isInterlibrary: false, libKey: 'dream' };
  if (regionType === 'yongsan' && cleanName.includes('청파')) return { priority: 2, isInterlibrary: true, libKey: 'cheongpa' };
  if (regionType === 'yongsan' && cleanName.includes('남산도서관')) return { priority: 3, isInterlibrary: false, libKey: 'namsan' };
  if (regionType === 'mapo' && (cleanName.includes('아현분관') || (cleanName.includes('마포') && cleanName.includes('아현')))) {

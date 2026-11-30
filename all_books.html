@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=193">
+  <link rel="stylesheet" href="styles.css?v=195">
 </head>
 <body data-tab="home">
 
@@ -307,7 +307,10 @@
             <input type="search" id="bookmarkSearchInput" class="mylib-search-input" enterkeyhint="search" autocomplete="off" placeholder="북마크 제목, 저자, 태그, 책 소개 검색" oninput="handleBookmarkSearchInput()">
             <button type="button" id="bookmarkSearchClearBtn" class="search-clear-btn hidden" onclick="clearBookmarkSearchInput()" title="검색어 지우기" aria-label="검색어 지우기"><i data-lucide="x" size="13"></i></button>
           </div>
-          <div id="bookmarkTagFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 주제별 태그 분류"></div>
+          <div class="bm-tag-filter-row">
+            <div id="bookmarkTagFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 주제별 태그 분류"></div>
+            <button type="button" id="bmTagExpandBtn" class="bm-tag-expand-btn hidden" onclick="toggleBookmarkTagExpand()" aria-expanded="false" title="태그 전체보기">전체보기 ▾</button>
+          </div>
           <div class="app-tab-count-bar">
             <span id="bookmarkResultInfo" class="app-tab-result-info">총 0권</span>
             <select id="bookmarkSortSelect" class="mylib-inline-sort" onchange="handleBookmarkSortChange()" aria-label="북마크 정렬 기준">
@@ -1047,11 +1050,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=193"></script>
-  <script src="api.js?v=193"></script>
-  <script src="library.js?v=193"></script>
-  <script src="search.js?v=193"></script>
-  <script src="bookmark.js?v=193"></script>
-  <script src="app.js?v=193"></script>
+  <script src="icons.js?v=195"></script>
+  <script src="api.js?v=195"></script>
+  <script src="library.js?v=195"></script>
+  <script src="search.js?v=195"></script>
+  <script src="bookmark.js?v=195"></script>
+  <script src="app.js?v=195"></script>
 </body>
 </html>

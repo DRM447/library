@@ -388,7 +388,25 @@
  let bmActiveTagFilter = 'all';
  let bmSearchQuery = '';
  let bmSortMode = 'recent';
+ let bmTagsExpanded = false;
  let bmModalTagList = [];
+
+ function syncBookmarkTagExpandBtn(tagCount) {
+   const bar = document.getElementById('bookmarkTagFilterBar');
+   const btn = document.getElementById('bmTagExpandBtn');
+   if (!bar || !btn) return;
+   bar.classList.toggle('is-expanded', bmTagsExpanded);
+   const showBtn = bmTagsExpanded || tagCount >= 3 || bar.scrollWidth > bar.clientWidth + 4;
+   btn.classList.toggle('hidden', !showBtn);
+   btn.setAttribute('aria-expanded', bmTagsExpanded ? 'true' : 'false');
+   btn.textContent = bmTagsExpanded ? '접기 ▴' : '전체보기 ▾';
+ }
+
+ function toggleBookmarkTagExpand() {
+   bmTagsExpanded = !bmTagsExpanded;
+   const tagCount = document.querySelectorAll('#bookmarkTagFilterBar .bm-tag-filter-chip').length;
+   syncBookmarkTagExpandBtn(tagCount);
+ }
 
  function parseBookmarkTags(raw) {
    if (Array.isArray(raw)) {
@@ -1003,9 +1021,6 @@ function openBookmarkMorePopover(ev, isbn, hasOwned) {
 
     </div>
     <div class="quick-popover-divider"></div>
-    ${!hasOwned ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); moveBookmarkToLibraryByIsbn('${safeIsbn}');">
-      <span>내 서재에 추가</span>
-    </button>` : ''}
     <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); removeBookmark('${safeIsbn}');">
       <span>북마크 해제</span>
     </button>
@@ -1056,6 +1071,8 @@ function loadBookmarks(shouldEnrich = true) {
       barHtml += `<button type="button" class="bm-tag-filter-chip ${isUntagged ? 'active' : ''}" role="tab" aria-selected="${isUntagged}" onclick="selectBookmarkTagFilter('__untagged__')">미분류 <span class="bm-tag-cnt">${untaggedCount}</span></button>`;
     }
     tagBar.innerHTML = barHtml;
+    const totalChips = sortedTags.length + (untaggedCount > 0 && sortedTags.length > 0 ? 1 : 0);
+    requestAnimationFrame(() => syncBookmarkTagExpandBtn(totalChips));
   }
 
   if (!container) return;

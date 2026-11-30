@@ -7,7 +7,7 @@
  *  - 독서 기록 (N~T): N:독서 상태, O:평점, P:시작일, Q:완독일, R:태그, S:한줄평, T:메모
  *  - 자동 메타 (U~V): U:표지URL, V:줄거리
  *
- * [시트 2: 북마크] (A:isbn, B:title, C:cover, D:keyword, E:memo, F:author, G:pubYear)
+ * [시트 2: 북마크] (A:isbn, B:title, C:cover, D:keyword, E:memo, F:author, G:pubYear, H:tags, I:description)
  * [시트 3: 앱_동기화] (A:key, B:value, C:updatedAt)
  *
  */
@@ -23,7 +23,20 @@ const LIBRARY_HEADERS = [
   '독서 상태', '평점', '시작일', '완독일', '태그', '한줄평', '메모',
   '표지URL', '줄거리'
 ];
-const BOOKMARK_HEADERS = ['isbn', 'title', 'cover', 'keyword', 'memo', 'author', 'pubYear'];
+const BOOKMARK_HEADERS = ['isbn', 'title', 'cover', 'keyword', 'memo', 'author', 'pubYear', 'tags', 'description'];
+
+function ensureBookmarkHeaders_(sheet) {
+  const headerRange = sheet.getRange(1, 1, 1, BOOKMARK_HEADERS.length);
+  const current = headerRange.getValues()[0];
+  let changed = false;
+  for (let i = 0; i < BOOKMARK_HEADERS.length; i++) {
+    if (!String(current[i] || '').trim()) {
+      current[i] = BOOKMARK_HEADERS[i];
+      changed = true;
+    }
+  }
+  if (changed) headerRange.setValues([current]);
+}
 const SYNC_HEADERS = ['key', 'value', 'updatedAt'];
 
 function getSecret_(key) {
@@ -276,10 +289,11 @@ function readLibraryBooks(ss) {
 
 function readBookmarks(ss) {
   const sheet = getOrCreateSheet(ss, BOOKMARK_SHEET_NAME, BOOKMARK_HEADERS);
+  ensureBookmarkHeaders_(sheet);
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
 
-  const values = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  const values = sheet.getRange(2, 1, lastRow - 1, BOOKMARK_HEADERS.length).getValues();
   const bookmarks = [];
   for (let i = 0; i < values.length; i++) {
     const r = values[i];
@@ -292,7 +306,9 @@ function readBookmarks(ss) {
       keyword: String(r[3] || '').trim(),
       memo: String(r[4] || '').trim(),
       author: String(r[5] || '').trim(),
-      pubYear: String(r[6] || '').trim()
+      pubYear: String(r[6] || '').trim(),
+      tags: String(r[7] || '').trim(),
+      description: String(r[8] || '').trim()
     });
   }
   return bookmarks;
@@ -1332,14 +1348,17 @@ function doPost(e) {
     }
 
     const bmSheet = getOrCreateSheet(ss, BOOKMARK_SHEET_NAME, BOOKMARK_HEADERS);
+    ensureBookmarkHeaders_(bmSheet);
+    const BM_COLS = BOOKMARK_HEADERS.length;
     if (action === 'add') {
       const b = payload.book || {};
       removeBookmarkByIsbn(ss, b.isbn);
       const nextRow = bmSheet.getLastRow() + 1;
       bmSheet.getRange(nextRow, 1).setNumberFormat('@');
-      bmSheet.getRange(nextRow, 1, 1, 7).setValues([[
+      bmSheet.getRange(nextRow, 1, 1, BM_COLS).setValues([[
         String(b.isbn || '').trim(), String(b.title || '').trim(), String(b.cover || '').trim(),
-        String(b.keyword || '').trim(), String(b.memo || '').trim(), String(b.author || '').trim(), String(b.pubYear || '').trim()
+        String(b.keyword || '').trim(), String(b.memo || '').trim(), String(b.author || '').trim(),
+        String(b.pubYear || '').trim(), String(b.tags || '').trim(), String(b.description || '').trim().slice(0, 4500)
       ]]);
       return jsonResponse({ status: 'ok', bookmarks: readBookmarks(ss) });
     }
@@ -1348,12 +1367,14 @@ function doPost(e) {
       const lastRow = bmSheet.getLastRow();
       const target = String(payload.isbn || '').trim();
       if (lastRow >= 2) {
-        const vals = bmSheet.getRange(2, 1, lastRow - 1, 7).getValues();
+        const vals = bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).getValues();
         for (let i = 0; i < vals.length; i++) {
           if (String(vals[i][0] || '').trim() === target) {
             bmSheet.getRange(i + 2, 5).setValue(String(payload.memo || ''));
             if (payload.author) bmSheet.getRange(i + 2, 6).setValue(String(payload.author));
             if (payload.pubYear) bmSheet.getRange(i + 2, 7).setValue(String(payload.pubYear));
+            if (payload.tags !== undefined) bmSheet.getRange(i + 2, 8).setValue(String(payload.tags || '').trim());
+            if (payload.description) bmSheet.getRange(i + 2, 9).setValue(String(payload.description || '').trim().slice(0, 4500));
           }
         }
       }
@@ -1366,7 +1387,7 @@ function doPost(e) {
       if (lastRow >= 2 && items.length > 0) {
         const map = {};
         items.forEach(it => { map[String(it.isbn || '').trim()] = it; });
-        const range = bmSheet.getRange(2, 1, lastRow - 1, 7);
+        const range = bmSheet.getRange(2, 1, lastRow - 1, BM_COLS);
         const vals = range.getValues();
         let changed = false;
         for (let i = 0; i < vals.length; i++) {
@@ -1375,6 +1396,8 @@ function doPost(e) {
             if (hit.cover) { vals[i][2] = String(hit.cover); changed = true; }
             if (hit.author) { vals[i][5] = String(hit.author); changed = true; }
             if (hit.pubYear) { vals[i][6] = String(hit.pubYear); changed = true; }
+            if (hit.tags !== undefined && String(hit.tags || '').trim()) { vals[i][7] = String(hit.tags).trim(); changed = true; }
+            if (hit.description && String(hit.description).trim()) { vals[i][8] = String(hit.description).trim().slice(0, 4500); changed = true; }
           }
         }
         if (changed) range.setValues(vals);
@@ -1395,12 +1418,12 @@ function doPost(e) {
       });
       const lastRow = bmSheet.getLastRow();
       if (lastRow >= 2 && Object.keys(isbnSet).length > 0) {
-        const vals = bmSheet.getRange(2, 1, lastRow - 1, 7).getValues();
+        const vals = bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).getValues();
         const kept = vals.filter(r => !isbnSet[String(r[0] || '').trim()]);
         if (kept.length !== vals.length) {
-          bmSheet.getRange(2, 1, lastRow - 1, 7).clearContent();
+          bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).clearContent();
           if (kept.length > 0) {
-            const writeRange = bmSheet.getRange(2, 1, kept.length, 7);
+            const writeRange = bmSheet.getRange(2, 1, kept.length, BM_COLS);
             writeRange.setNumberFormat('@');
             writeRange.setValues(kept);
           }
@@ -1415,19 +1438,20 @@ function doPost(e) {
         const incomingSet = {};
         books.forEach(b => { incomingSet[String(b.isbn).trim()] = true; });
         const lastRow = bmSheet.getLastRow();
-        const existing = lastRow >= 2 ? bmSheet.getRange(2, 1, lastRow - 1, 7).getValues() : [];
+        const existing = lastRow >= 2 ? bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).getValues() : [];
         const kept = existing.filter(r => {
           const id = String(r[0] || '').trim();
           return id && !incomingSet[id];
         });
         const appended = books.map(b => [
           String(b.isbn || '').trim(), String(b.title || '').trim(), String(b.cover || '').trim(),
-          String(b.keyword || '').trim(), String(b.memo || '').trim(), String(b.author || '').trim(), String(b.pubYear || '').trim()
+          String(b.keyword || '').trim(), String(b.memo || '').trim(), String(b.author || '').trim(),
+          String(b.pubYear || '').trim(), String(b.tags || '').trim(), String(b.description || '').trim().slice(0, 4500)
         ]);
         const mergedRows = kept.concat(appended);
-        if (lastRow >= 2) bmSheet.getRange(2, 1, lastRow - 1, 7).clearContent();
+        if (lastRow >= 2) bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).clearContent();
         if (mergedRows.length > 0) {
-          const writeRange = bmSheet.getRange(2, 1, mergedRows.length, 7);
+          const writeRange = bmSheet.getRange(2, 1, mergedRows.length, BM_COLS);
           writeRange.setNumberFormat('@');
           writeRange.setValues(mergedRows);
         }

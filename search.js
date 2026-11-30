@@ -101,6 +101,7 @@ function toggleMainBookPlot() {
   if (!plotEl) return;
   isMainBookPlotExpanded = !isMainBookPlotExpanded;
   plotEl.classList.toggle('is-expanded', isMainBookPlotExpanded);
+  renderMainBookPlotContent(currentSelectedBook?.description || plotEl.dataset.rawDesc || '', currentSelectedBook);
 }
 
 function updateMainBookPlotToggleBtn() {
@@ -108,6 +109,65 @@ function updateMainBookPlotToggleBtn() {
   if (!plotEl) return;
   isMainBookPlotExpanded = false;
   plotEl.classList.remove('is-expanded');
+}
+
+function renderMainBookPlotContent(rawDesc, bookObj) {
+  const plotEl = document.getElementById('mainBookPlot');
+  if (!plotEl) return;
+  const cleanText = stripHtmlText(rawDesc || '');
+  plotEl.dataset.rawDesc = cleanText;
+  if (!cleanText) {
+    plotEl.textContent = '이 도서는 줄거리 요약 정보가 제공되지 않습니다.';
+    return;
+  }
+  const isTruncated = /([.]{3}|…)\s*$/.test(cleanText);
+  const cleanIsbnStr = normalizeIsbn(bookObj?.isbn13 || bookObj?.isbn || '');
+  const qKey = cleanIsbnStr || extractMainTitleForSearch(bookObj?.bookname || '') || bookObj?.bookname || '';
+  const aladinUrl = (cleanIsbnStr.length === 10 || cleanIsbnStr.length === 13)
+    ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(cleanIsbnStr)}`
+    : (qKey ? `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(qKey)}&SearchTarget=All&start=h_keyword` : '');
+  if (isMainBookPlotExpanded && isTruncated && aladinUrl) {
+    plotEl.innerHTML = `${escapeHtml(cleanText)} <a href="${escapeHtml(aladinUrl)}" target="_blank" rel="noopener" class="owned-author-bio-link" onclick="event.stopPropagation()" style="margin-left:4px;" title="알라딘 책 페이지로 이동">전문 보기 ↗</a>`;
+  } else {
+    plotEl.textContent = cleanText;
+  }
+}
+
+function updateLibraryDirectSearchLinks(keywordOrTitle) {
+  const raw = String(keywordOrTitle || '').trim();
+  const cleanTitle = raw.split(' =')[0].split(':')[0].trim() || raw;
+  const encodedTitle = encodeURIComponent(cleanTitle).replace(/'/g, '%27');
+  const dreamEl = document.getElementById('libDirectDreamLink');
+  const namsanEl = document.getElementById('libDirectNamsanLink');
+  if (dreamEl) {
+    dreamEl.href = cleanTitle
+      ? getLibraryDirectSearchUrl('dream', encodedTitle, '용산꿈나무도서관')
+      : 'https://www.yslibrary.or.kr/dream/menu/10102/program/30037/searchSimple.do';
+    dreamEl.title = cleanTitle ? `용산꿈나무도서관에서 '${cleanTitle}' 직접 검색` : '용산꿈나무도서관 바로가기';
+  }
+  if (namsanEl) {
+    namsanEl.href = cleanTitle
+      ? getLibraryDirectSearchUrl('namsan', encodedTitle, '남산도서관')
+      : 'https://nslib.sen.go.kr/nslib/intro/search/index.do?menu_idx=4';
+    namsanEl.title = cleanTitle ? `남산도서관에서 '${cleanTitle}' 직접 검색` : '남산도서관 바로가기';
+  }
+}
+
+function updateSearchResultsStoreLinks(keyword) {
+  const wrap = document.getElementById('searchResultsStoreLinks');
+  const kyoboEl = document.getElementById('searchResultsKyoboLink');
+  const aladinEl = document.getElementById('searchResultsAladinLink');
+  if (!wrap || !kyoboEl || !aladinEl) return;
+  const q = String(keyword || '').trim();
+  if (!q) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  kyoboEl.href = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(q)}`;
+  kyoboEl.title = `'${q}' 교보문고에서 검색`;
+  aladinEl.href = `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(q)}&SearchTarget=All&start=h_keyword`;
+  aladinEl.title = `'${q}' 알라딘에서 검색`;
+  wrap.classList.remove('hidden');
 }
 
  function renderMainBookOwnedBar(book) {
@@ -273,7 +333,7 @@ searchInputEl.addEventListener('input', function () {
  const titleEsc = escapeHtml(book.bookname);
  const authorDisplay = formatAuthorText(book.authors);
  const authorEsc = escapeHtml(authorDisplay);
- const yearDisplay = formatPubYearText(book.publication_year);
+ const yearDisplay = formatPubYearText(book.pubDate || book.publication_year);
  const yearEsc = escapeHtml(yearDisplay);
 
  const ownedMatch = findOwnedMatch(book);
@@ -331,7 +391,7 @@ searchInputEl.addEventListener('input', function () {
  pushSyncStateToSheet(false);
 
  document.getElementById('searchResultsCard').classList.remove('hidden');
-
+ updateSearchResultsStoreLinks(keyword);
  updateDynamicLinks(keyword);
  
 
@@ -377,6 +437,7 @@ searchInputEl.addEventListener('input', function () {
  authors: authorsFull || bk.author || '',
  publisher: bk.publisher || '',
  publication_year: bk.pubYear || '',
+ pubDate: bk.pubDate || '',
  isbn13: isbn,
  bookImageURL: bk.cover || '',
  description: bk.description || '',
@@ -495,19 +556,25 @@ searchInputEl.addEventListener('input', function () {
  function showEmptyBookState(keyword) {
  document.getElementById('mainBookResultCard').classList.remove('hidden');
  document.getElementById('linksCard').classList.remove('hidden');
+ document.getElementById('apiLibraryBox').classList.remove('hidden');
 
  document.getElementById('mainBookTitle').innerText = `'${keyword}'`;
- document.getElementById('mainBookAuthor').innerText = "도서관 정보나루에 데이터가 없습니다.";
+ document.getElementById('mainBookAuthor').innerText = "검색 결과가 없습니다.";
  document.getElementById('mainBookCover').src = NO_COVER_SVG;
- document.getElementById('mainBookPlot').innerText = "도서관 대출 데이터가 제공되지 않는 책입니다. 하단의 페이지 링크를 이용해 검색해보세요!";
-  updateMainBookPlotToggleBtn();
+ document.getElementById('mainBookPlot').dataset.rawDesc = '';
+ document.getElementById('mainBookPlot').innerText = "도서관 대출 데이터가 제공되지 않는 책입니다. 위 서점·도서관 직접 검색 버튼이나 하단 링크를 이용해 보세요!";
+ updateMainBookPlotToggleBtn();
 
+ document.getElementById('libBoxTitle').innerText = `'${keyword}' 대출 현황`;
+ updateLibraryDirectSearchLinks(keyword);
+ document.getElementById('libraryList').innerHTML = `<li class="library-item" style="color:var(--sec-text); font-weight:700; justify-content:center; flex-direction:column;"><span>검색 결과가 없습니다. 상단 꿈나무·남산 버튼으로 직접 검색해 보세요.</span></li>`;
+
+ updateSearchResultsStoreLinks(keyword);
  updateDynamicLinks(keyword);
 
  currentSelectedBook = null;
  updateBookmarkBtnUI(false, '');
  renderMainBookOwnedBar({ bookname: keyword, authors: '', publisher: '', isbn13: '' });
- 
  }
 
  function selectBook(index, isAuto = false) {
@@ -557,46 +624,58 @@ searchInputEl.addEventListener('input', function () {
 
  document.getElementById('mainBookCover').src = normalizeCoverUrl(book.bookImageURL);
  document.getElementById('libBoxTitle').innerText = `'${book.bookname}' 대출 현황`;
+ updateLibraryDirectSearchLinks(book.bookname || '');
 
- if (book.description && book.description.trim() !== '') {
- const tempDiv = document.createElement("div");
- tempDiv.innerHTML = book.description;
- document.getElementById('mainBookPlot').innerText = tempDiv.textContent || tempDiv.innerText || "줄거리 정보가 없습니다.";
- } else {
- document.getElementById('mainBookPlot').innerText = "이 도서는 줄거리 요약 정보가 제공되지 않습니다.";
-  }
-  updateMainBookPlotToggleBtn();
+ const ownedForMeta = findOwnedMatch(book)?.owned || null;
+ const ownedFullDesc = stripHtmlText(ownedForMeta?.description || '');
+ const curBookDesc = stripHtmlText(book.description || '');
+ const initialDesc = ownedFullDesc.length > curBookDesc.length ? ownedFullDesc : curBookDesc;
+ if (initialDesc && initialDesc.length > curBookDesc.length) book.description = initialDesc;
+ updateMainBookPlotToggleBtn();
+ renderMainBookPlotContent(initialDesc, book);
 
  renderMainBookOwnedBar(book);
- 
 
- // 선택 도서 정보: ISBN · 분류 배지 및 우측 상단 다음/교보/알라딘 바로가기
- const ownedForMeta = findOwnedMatch(book)?.owned || null;
+ // 선택 도서 정보: ISBN · 분류 배지 + 정보나루 풀 줄거리 자동 보강 + 우측 상단 교보/알라딘 바로가기
  const metaChipsEl = document.getElementById('mainBookMetaChips');
+ const cleanIsbnStr = normalizeIsbn(isbn);
+ const kdcText = cleanCategoryDisplay(book.class_nm || ownedForMeta?.kdc || '');
  if (metaChipsEl) {
    const chips = [];
-   const cleanIsbnStr = normalizeIsbn(isbn);
-   const kdcText = cleanCategoryDisplay(book.class_nm || ownedForMeta?.kdc || '');
    if (cleanIsbnStr) chips.push(`<span class="mylib-badge">ISBN ${escapeHtml(cleanIsbnStr)}</span>`);
    if (kdcText) chips.push(`<span class="mylib-badge series">${escapeHtml(kdcText)}</span>`);
    metaChipsEl.innerHTML = chips.join('');
-   if (cleanIsbnStr && !kdcText) {
-     fetchDetailedKdcFromData4Lib(cleanIsbnStr, false).then(fetchedKdc => {
-       if (!fetchedKdc || !currentSelectedBook || normalizeIsbn(currentSelectedBook.isbn13 || currentSelectedBook.isbn) !== cleanIsbnStr) return;
-       book.class_nm = fetchedKdc;
-       metaChipsEl.innerHTML = `<span class="mylib-badge">ISBN ${escapeHtml(cleanIsbnStr)}</span><span class="mylib-badge series">${escapeHtml(fetchedKdc)}</span>`;
-     }).catch(() => {});
-   }
  }
+ const needsFullDesc = !initialDesc || initialDesc.length < 180 || /([.]{3}|…)\s*$/.test(initialDesc);
+ if (cleanIsbnStr && (!kdcText || needsFullDesc)) {
+   fetchDetailedMetaFromData4Lib(cleanIsbnStr, false).then(async (meta) => {
+     if (!currentSelectedBook || normalizeIsbn(currentSelectedBook.isbn13 || currentSelectedBook.isbn) !== cleanIsbnStr) return;
+     if (meta?.classNm && !book.class_nm) {
+       book.class_nm = meta.classNm;
+       if (metaChipsEl) {
+         metaChipsEl.innerHTML = `<span class="mylib-badge">ISBN ${escapeHtml(cleanIsbnStr)}</span><span class="mylib-badge series">${escapeHtml(meta.classNm)}</span>`;
+       }
+     }
+     let bestDesc = stripHtmlText(meta?.description || '');
+     if ((!bestDesc || bestDesc.length <= initialDesc.length || /([.]{3}|…)\s*$/.test(bestDesc)) && needsFullDesc) {
+       const proxyRes = await lookupBookViaSheetProxy(cleanIsbnStr, book.bookname || '', book.authors || '', false).catch(() => null);
+       const proxyDesc = stripHtmlText(proxyRes?.book?.description || '');
+       if (proxyDesc.length > bestDesc.length) bestDesc = proxyDesc;
+     }
+     if (!currentSelectedBook || normalizeIsbn(currentSelectedBook.isbn13 || currentSelectedBook.isbn) !== cleanIsbnStr) return;
+     if (bestDesc && bestDesc.length > stripHtmlText(book.description || '').length) {
+       book.description = bestDesc;
+       renderMainBookPlotContent(bestDesc, book);
+     }
+   }).catch(() => {});
+ }
+
  const mainStoreLinks = document.getElementById('mainBookStoreLinks');
- const mainKakao = document.getElementById('mainKakaoIconLink');
  const mainKyobo = document.getElementById('mainKyoboIconLink');
  const mainAladin = document.getElementById('mainAladinIconLink');
- if (mainStoreLinks && mainKakao && mainKyobo && mainAladin) {
-   const cleanIsbnStr = normalizeIsbn(isbn);
+ if (mainStoreLinks && mainKyobo && mainAladin) {
    const qKey = cleanIsbnStr || extractMainTitleForSearch(book.bookname || '') || book.bookname || '';
    if (qKey) {
-     mainKakao.href = book.url || `https://search.daum.net/search?w=book&q=${encodeURIComponent(qKey)}`;
      mainKyobo.href = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(qKey)}`;
      mainAladin.href = (cleanIsbnStr.length === 10 || cleanIsbnStr.length === 13)
        ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(cleanIsbnStr)}`
@@ -654,11 +733,14 @@ searchInputEl.addEventListener('input', function () {
 
  }
 
+ const stripYearRaw = String(b.pubDate || b.publication_year || '').trim();
+ const stripYearHtml = stripYearRaw ? `<p class="recommend-year">${escapeHtml(formatPubYearText(stripYearRaw))}</p>` : '';
  html += `
  <div class="recommend-card" onclick="${clickHandlerName}(${idx})">
  ${badgeHtml}
  <img loading="lazy" src="${escapeHtml(normalizeCoverUrl(b.bookImageURL))}" onerror="this.onerror=null;this.src=NO_COVER_SVG">
  <p title="${escapeHtml(displayTitle)}">${escapeHtml(displayTitle)}</p>
+ ${stripYearHtml}
  </div>
  `;
  });
@@ -700,6 +782,7 @@ searchInputEl.addEventListener('input', function () {
  async function prepareSameAuthorSection(selectedBook) {
  const container = document.getElementById('sameAuthorScroll');
  const titleEl = document.getElementById('sameAuthorApiTitle');
+ const kyoboLinkEl = document.getElementById('sameAuthorKyoboLink');
  const aladinLinkEl = document.getElementById('sameAuthorAladinLink');
  const people = extractPersonRoleEntries(selectedBook?.authors || '', '저자');
  const primary = people.find(p => p.role === '저자') || people[0];
@@ -707,6 +790,7 @@ searchInputEl.addEventListener('input', function () {
  if (!primary || !primary.name) {
  currentSameAuthorBooks = [];
  if (titleEl) titleEl.innerText = '저자의 다른 도서';
+ if (kyoboLinkEl) kyoboLinkEl.classList.add('hidden');
  if (aladinLinkEl) aladinLinkEl.classList.add('hidden');
  updateFollowButtonEl(document.getElementById('sameAuthorSubBtn'), '');
  container.innerHTML = '<div class="loading-msg">저자 정보가 없어 다른 도서를 조회할 수 없습니다.</div>';
@@ -722,6 +806,11 @@ searchInputEl.addEventListener('input', function () {
  currentSameAuthorBooks = [];
  sameAuthorPager = { authorName, pageNo: 1, numFound: 0, seenTitles, currentIsbn };
  if (titleEl) titleEl.innerText = '저자의 다른 도서';
+ if (kyoboLinkEl) {
+   kyoboLinkEl.href = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(authorName)}`;
+   kyoboLinkEl.title = `'${authorName}' 교보문고에서 검색`;
+   kyoboLinkEl.classList.remove('hidden');
+ }
  if (aladinLinkEl) {
    aladinLinkEl.href = buildAladinAuthorSearchUrl(authorName);
    aladinLinkEl.title = `'${authorName}' 알라딘 국내도서 전체 검색`;
@@ -743,6 +832,7 @@ searchInputEl.addEventListener('input', function () {
  authors: b.author || b.authors || authorName,
  publisher: b.publisher || '',
  publication_year: b.pubYear || b.publication_year || '',
+ pubDate: b.pubDate || '',
  isbn13: bIsbn,
  bookImageURL: b.cover || b.bookImageURL || ''
  });
@@ -997,6 +1087,7 @@ searchInputEl.addEventListener('input', function () {
  function renderLibraryStatusResults(isbn, bookName, results, checkedTs, remainingKeys = [], matchedMeta = null) {
  const container = document.getElementById('libraryList');
  if (!container) return;
+ updateLibraryDirectSearchLinks(bookName || '');
 
  const cleanIsbnLabel = normalizeIsbn((matchedMeta && matchedMeta.isbn) || isbn);
  const altBannerHtml = (matchedMeta && matchedMeta.isbn)

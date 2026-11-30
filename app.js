@@ -273,6 +273,22 @@ function openAddBookSheet() {
 function closeAddBookSheet() {
   const el = document.getElementById('addBookSheetOverlay');
   if (el) el.classList.remove('open');
+  toggleNavAddPopMenu(false);
+}
+
+function toggleNavAddPopMenu(forceOpen) {
+  const menu = document.getElementById('navAddPopMenu');
+  const backdrop = document.getElementById('navAddPopBackdrop');
+  const btn = document.getElementById('appNavAddBtn');
+  if (!menu) return;
+  const willOpen = typeof forceOpen === 'boolean' ? forceOpen : !menu.classList.contains('open');
+  menu.classList.toggle('open', willOpen);
+  if (backdrop) backdrop.classList.toggle('open', willOpen);
+  if (btn) {
+    btn.classList.toggle('is-pop-open', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+  if (willOpen) refreshIcons(menu);
 }
 
 function switchAppTab(tab, opts = {}) {

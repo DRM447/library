@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=185">
+  <link rel="stylesheet" href="styles.css?v=186">
 </head>
 <body data-tab="home">
 
@@ -63,11 +63,10 @@
     <div class="card" id="searchSection">
       <div class="search-box">
         <div class="search-input-wrap">
-          <input type="text" id="searchInput" autocomplete="off" placeholder="도서명, 저자명, 출판사, ISBN을 입력해주세요." onkeydown="if(event.key==='Enter') executeSearch()">
+          <input type="search" id="searchInput" enterkeyhint="search" autocomplete="off" placeholder="도서명, 저자명, 출판사, ISBN을 입력해주세요." onkeydown="if(event.key==='Enter'){event.preventDefault(); executeSearch();}">
           <button type="button" id="searchClearBtn" class="search-clear-btn hidden" onclick="clearSearchInput()" title="검색어 지우기" aria-label="검색어 지우기"><i data-lucide="x" size="13"></i></button>
-          <button type="button" id="searchBarcodeBtn" class="search-barcode-btn" onclick="closeQuickPopover(); openBarcodeScanner('search')" title="ISBN 바코드 스캔" aria-label="ISBN 바코드 스캔"><i data-lucide="scan-barcode" size="18"></i></button>
         </div>
-        <button class="search-btn" onclick="executeSearch()" aria-label="도서 검색"><i data-lucide="search" size="19"></i></button>
+        <button type="button" id="searchBarcodeBtn" class="search-btn search-barcode-action-btn" onclick="closeQuickPopover(); openBarcodeScanner('search')" title="ISBN 바코드 스캔" aria-label="ISBN 바코드 스캔"><i data-lucide="scan-barcode" size="19"></i></button>
       </div>
 
       <!-- 최근 검색어 & 입력 중 유사 최근 검색어 드롭다운 (키패드 가림 방지를 위해 헤더 문구 행 제거) -->
@@ -117,7 +116,13 @@
     <div class="left-panel">
 
       <div id="searchResultsCard" class="card hidden">
-        <div class="section-title"><span id="searchResultCountText">검색 결과</span></div>
+        <div class="section-title" style="justify-content: space-between; gap: 8px;">
+          <span id="searchResultCountText" style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">검색 결과</span>
+          <span id="searchResultsStoreLinks" class="owned-title-store-links hidden">
+            <a id="searchResultsKyoboLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="교보문고에서 검색" aria-label="교보문고에서 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고"></a>
+            <a id="searchResultsAladinLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="알라딘에서 검색" aria-label="알라딘에서 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘"></a>
+          </span>
+        </div>
         <p style="font-size:12px; color:var(--sec-text); margin: 0 0 10px 0;">*원하시는 도서 표지를 <b style="color:var(--primary)">터치</b>하면 상세 정보와 대출 여부를 확인할 수 있습니다.</p>
         <div id="searchResultsList" class="search-results-scroll"></div>
       </div>
@@ -126,7 +131,6 @@
         <div class="section-title" style="justify-content: space-between;">
           <span style="display:flex; align-items:center; gap:8px;">선택 도서 정보</span>
           <span id="mainBookStoreLinks" class="owned-title-store-links hidden">
-            <a id="mainKakaoIconLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="다음 책 정보에서 보기" aria-label="다음 책 정보에서 보기"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="daum" alt="다음 도서"></a>
             <a id="mainKyoboIconLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="교보문고에서 보기" aria-label="교보문고에서 보기"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고"></a>
             <a id="mainAladinIconLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="알라딘에서 보기" aria-label="알라딘에서 보기"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘"></a>
           </span>
@@ -219,6 +223,16 @@
       <div id="apiLibraryBox" class="card hidden" style="border: 2px solid var(--primary); box-shadow: 0 4px 20px rgba(74, 98, 120, 0.14);">
         <div class="section-title" style="color: var(--primary); align-items: center; justify-content: space-between; gap: 8px;">
           <span style="display:flex; align-items:center; gap:8px; line-height: 1.3; min-width: 0;"><span id="libBoxTitle">대출 현황</span></span>
+          <span id="libDirectSearchBar" class="lib-direct-search-bar">
+            <a id="libDirectDreamLink" href="https://www.yslibrary.or.kr/dream/menu/10102/program/30037/searchSimple.do" target="_blank" rel="noopener" class="lib-direct-btn" title="용산꿈나무도서관에서 직접 검색" aria-label="용산꿈나무도서관에서 직접 검색">
+              <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="yongsan_ggumnamu" alt="">
+              <span>꿈나무</span>
+            </a>
+            <a id="libDirectNamsanLink" href="https://nslib.sen.go.kr/nslib/intro/search/index.do?menu_idx=4" target="_blank" rel="noopener" class="lib-direct-btn" title="남산도서관에서 직접 검색" aria-label="남산도서관에서 직접 검색">
+              <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="namsan" alt="">
+              <span>남산</span>
+            </a>
+          </span>
         </div>
         <p style="font-size:12px; color:var(--sec-text); margin: 0 0 10px 0;">근처 도서관의 대출 여부를 확인합니다.</p>
         <div id="libraryList" class="library-list"></div>
@@ -229,7 +243,8 @@
           <span style="display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden;"><span id="sameAuthorApiTitle" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">저자의 다른 도서</span></span>
           <div style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
             <button type="button" id="sameAuthorSubBtn" class="author-sub-btn hidden" onclick="toggleSubscribeSameAuthor()"></button>
-            <a id="sameAuthorAladinLink" href="#" target="_blank" rel="noopener" class="author-aladin-btn hidden" title="알라딘 국내도서에서 저자 전권 검색" aria-label="알라딘 국내도서에서 저자 전권 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘"></a>
+            <a id="sameAuthorKyoboLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon hidden" title="교보문고에서 저자 도서 검색" aria-label="교보문고에서 저자 도서 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고"></a>
+            <a id="sameAuthorAladinLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon hidden" title="알라딘 국내도서에서 저자 전권 검색" aria-label="알라딘 국내도서에서 저자 전권 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘"></a>
           </div>
         </div>
         <div id="sameAuthorScroll" class="recommend-scroll">
@@ -282,7 +297,24 @@
         <h3 class="mylib-header-title" style="color:#d97706;">내 북마크</h3>
         <button type="button" class="mylib-ghost-icon-btn" onclick="closeBookmarkModal()" title="닫기" aria-label="닫기"><i data-lucide="x" size="18"></i></button>
       </div>
-      <div id="bookmarkModalContent" class="bookmark-modal-content"></div>
+      <div class="bm-toolbar">
+        <div class="search-input-wrap bm-search-wrap">
+          <input type="search" id="bookmarkSearchInput" class="mylib-search-input" enterkeyhint="search" autocomplete="off" placeholder="북마크 제목, 저자, 태그, 책 소개 검색" oninput="handleBookmarkSearchInput()">
+          <button type="button" id="bookmarkSearchClearBtn" class="search-clear-btn hidden" onclick="clearBookmarkSearchInput()" title="검색어 지우기" aria-label="검색어 지우기"><i data-lucide="x" size="13"></i></button>
+        </div>
+        <div id="bookmarkTagFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 주제별 태그 분류"></div>
+        <div class="bm-count-sort-bar">
+          <span id="bookmarkResultInfo" class="bm-result-info">총 0권</span>
+          <select id="bookmarkSortSelect" class="mylib-inline-sort" onchange="handleBookmarkSortChange()" aria-label="북마크 정렬 기준">
+            <option value="recent" selected>최근 추가순</option>
+            <option value="oldest">오래된 순</option>
+            <option value="title">제목순</option>
+            <option value="author">저자순</option>
+            <option value="pubYear">출간일 최신순</option>
+          </select>
+        </div>
+      </div>
+      <div id="bookmarkModalContent" class="bookmark-modal-content bm-card-list"></div>
       <div id="bmMultiSelectBar" class="mylib-multiselect-bar hidden">
         <div class="mylib-multiselect-top">
           <span id="bmMultiSelectCount">0권 선택됨</span>
@@ -424,6 +456,13 @@
         <button class="memo-btn memo-btn-save" style="padding:7px 14px;" onclick="saveFromMemoModal()">확인</button>
       </div>
       <p class="memo-modal-bookname" id="memoModalBookName"></p>
+      <div class="bm-memo-tag-section">
+        <label class="form-label" for="bmMemoTagInput" style="margin-bottom:5px;">주제 태그</label>
+        <div id="bmMemoTagChipBox" class="tag-chip-editor" style="min-height:36px; padding:5px 7px;" onclick="document.getElementById('bmMemoTagInput').focus()">
+          <input type="text" id="bmMemoTagInput" class="tag-chip-input" placeholder="태그 입력 후 스페이스바/엔터" onkeydown="handleBookmarkTagKeydown(event)" oninput="handleBookmarkTagInput(this)" onblur="commitPendingBookmarkTag()">
+        </div>
+        <div id="bmMemoRecommendedTags" class="quick-tag-picks"></div>
+      </div>
       <textarea id="memoTextarea" class="memo-textarea" placeholder="메모를 남겨보세요. (선택 사항)"></textarea>
       <div id="memoModalActions" class="memo-modal-actions hidden">
         <button id="memoDeleteBtn" class="memo-btn memo-btn-delete hidden" onclick="deleteFromMemoModal()" title="북마크 해제" aria-label="북마크 해제"><i data-lucide="trash-2" size="17"></i></button>
@@ -708,7 +747,6 @@
             <label class="form-label" for="ownedInputTitle" style="justify-content:space-between; width:100%; gap:6px;">
               <span style="white-space:nowrap;">책 제목 *</span>
               <span id="ownedTitleStoreLinks" class="owned-title-store-links hidden">
-                <a id="ownedKakaoIconLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="다음 책 정보에서 보기" aria-label="다음 책 정보에서 보기"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="daum" alt="다음 도서"></a>
                 <a id="ownedKyoboIconLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="교보문고에서 보기" aria-label="교보문고에서 보기"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고"></a>
                 <a id="ownedAladinIconLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon" title="알라딘에서 보기" aria-label="알라딘에서 보기"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘"></a>
               </span>
@@ -875,7 +913,11 @@
       <div id="ownedAuthorOtherBooksDetails" class="owned-author-other-box hidden">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:2px;">
           <div id="ownedAuthorOtherBooksTitle" class="owned-author-other-title" style="margin:0;">저자의 다른 도서</div>
-          <button type="button" id="ownedModalFollowBtn" class="author-sub-btn hidden" onclick="toggleFollowModalAuthor()"></button>
+          <div style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
+            <button type="button" id="ownedModalFollowBtn" class="author-sub-btn hidden" onclick="toggleFollowModalAuthor()"></button>
+            <a id="ownedAuthorKyoboLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon hidden" title="교보문고에서 저자 도서 검색" aria-label="교보문고에서 저자 도서 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="kyobo" alt="교보문고"></a>
+            <a id="ownedAuthorAladinLink" href="#" target="_blank" rel="noopener" class="owned-title-store-icon hidden" title="알라딘 국내도서에서 저자 전권 검색" aria-label="알라딘 국내도서에서 저자 전권 검색"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-icon="aladin" alt="알라딘"></a>
+          </div>
         </div>
         <div id="ownedAuthorOtherBooksList" class="owned-author-other-scroll"></div>
       </div>
@@ -948,6 +990,19 @@
   <div id="quickPopoverMenu" class="quick-popover-menu hidden" onclick="event.stopPropagation()"></div>
 
 
+  <!-- 하단 추가(+) 뾰로롱 팝업 메뉴 -->
+  <div id="navAddPopBackdrop" class="nav-add-pop-backdrop" onclick="toggleNavAddPopMenu(false)" aria-hidden="true"></div>
+  <div id="navAddPopMenu" class="nav-add-pop-menu" role="menu" aria-label="책 추가 방식 선택">
+    <button type="button" class="nav-add-pop-item" role="menuitem" onclick="toggleNavAddPopMenu(false); openAddBookWithBarcode();">
+      <span class="nav-add-pop-circle"><i data-lucide="scan-barcode" size="20"></i></span>
+      <span class="nav-add-pop-label">바코드</span>
+    </button>
+    <button type="button" class="nav-add-pop-item" role="menuitem" onclick="toggleNavAddPopMenu(false); openOwnedEditModal(null);">
+      <span class="nav-add-pop-circle"><i data-lucide="pen-line" size="20"></i></span>
+      <span class="nav-add-pop-label">직접 추가</span>
+    </button>
+  </div>
+
   <!-- 하단 5탭 네비게이션 바 (접힘 · 펼침 공통) -->
   <nav id="appBottomNav" class="app-bottom-nav" aria-label="주요 메뉴">
     <div class="app-bottom-nav-inner">
@@ -965,7 +1020,7 @@
         </span>
         <span class="app-nav-label">관심 작가</span>
       </button>
-      <button type="button" class="app-nav-btn app-nav-add" data-nav="add" onclick="closeQuickPopover(); openOwnedEditModal(null)" aria-label="책 추가">
+      <button type="button" id="appNavAddBtn" class="app-nav-btn app-nav-add" data-nav="add" onclick="closeQuickPopover(); toggleNavAddPopMenu()" aria-label="책 추가" aria-expanded="false" aria-haspopup="menu">
         <span class="app-nav-add-pill"><i data-lucide="plus" size="20"></i></span>
         <span class="app-nav-label">추가</span>
       </button>
@@ -987,11 +1042,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=185"></script>
-  <script src="api.js?v=185"></script>
-  <script src="library.js?v=185"></script>
-  <script src="search.js?v=185"></script>
-  <script src="bookmark.js?v=185"></script>
-  <script src="app.js?v=185"></script>
+  <script src="icons.js?v=186"></script>
+  <script src="api.js?v=186"></script>
+  <script src="library.js?v=186"></script>
+  <script src="search.js?v=186"></script>
+  <script src="bookmark.js?v=186"></script>
+  <script src="app.js?v=186"></script>
 </body>
 </html>

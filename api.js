@@ -384,6 +384,7 @@ let syncStateDebounceTimer = null;
  authors: doc.authors || '',
  publisher: doc.publisher || '',
  publication_year: doc.publication_year || '',
+ pubDate: doc.pubDate || '',
  isbn13: doc.isbn13 || '',
  isbn: doc.isbn || '',
  bookImageURL: doc.bookImageURL || '',
@@ -391,7 +392,7 @@ let syncStateDebounceTimer = null;
  class_no: doc.class_no || '',
  vol: doc.vol || '',
  url: doc.url || '',
- description: doc.description ? String(doc.description).slice(0, 320) : ''
+ description: doc.description ? String(doc.description).slice(0, 5000) : ''
  };
  }
 
@@ -685,6 +686,7 @@ let lastSearchFromBarcode = false;
  function formatPubYearText(pubYear) {
  const cleaned = String(pubYear || '').trim();
  if (!cleaned) return '출간일 미상';
+ if (/^\d{4}[-.]\d{2}[-.]\d{2}$/.test(cleaned)) return cleaned.replace(/\./g, '-');
  return cleaned.endsWith('년') ? cleaned : `${cleaned}년`;
  }
 
@@ -1867,7 +1869,9 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
   const transSup = getTranslatorSupervisorInfo(b);
   const showPub = !!(opts.showPublisher && b.publisher);
   const pubText = showPub ? ` · ${escapeHtml(b.publisher)}` : '';
-  const subLine = `${escapeHtml(formatAuthorWithSuffix(b.author))}${pubText}${transSup ? ' · ' + escapeHtml(transSup) : ''}`;
+  const pubYearClean = String(b.pubYear || '').trim();
+  const pubYearText = pubYearClean ? ` · ${escapeHtml(formatPubYearText(pubYearClean))}` : '';
+  const subLine = `${escapeHtml(formatAuthorWithSuffix(b.author))}${pubText}${transSup ? ' · ' + escapeHtml(transSup) : ''}${pubYearText}`;
   const rawTags = String(b.tags || '').split(',').map(t => t.trim()).filter(t => t && !isEbookTagToken(t));
   const srcText = getOwnedSource(b);
   const srcColorCls = getSourceBadgeClassName(srcText);

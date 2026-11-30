@@ -797,7 +797,8 @@ function handleMyLibSearchInput() {
  const idx = myOwnedBooks.indexOf(b);
  const ebook = isOwnedEbook(b);
  const transSup = getTranslatorSupervisorInfo(b);
- const subLine = `${escapeHtml(formatAuthorWithSuffix(b.author))}${b.publisher ? ' · ' + escapeHtml(b.publisher) : ''}${transSup ? ' · ' + escapeHtml(transSup) : ''}`;
+ const pubYr = String(b.pubYear || '').trim();
+ const subLine = `${escapeHtml(formatAuthorWithSuffix(b.author))}${b.publisher ? ' · ' + escapeHtml(b.publisher) : ''}${transSup ? ' · ' + escapeHtml(transSup) : ''}${pubYr ? ' · ' + escapeHtml(formatPubYearText(pubYr)) : ''}`;
  return `
  <div class="mylib-item" onclick="openOwnedEditModalByIndex(${idx})">
  <div class="mylib-item-top">
@@ -2210,6 +2211,31 @@ function toggleOwnedPlotExpand() {
  return s.includes('>');
  }
 
+ async function fetchDetailedMetaFromData4Lib(isbn, forceRefresh = false) {
+ const cleanIsbn = normalizeIsbn(isbn);
+ if (cleanIsbn.length !== 10 && cleanIsbn.length !== 13) return { classNm: '', description: '' };
+ if (!forceRefresh) {
+ const cachedMeta = getApiCache('d4lMeta', cleanIsbn, API_CACHE_TTL_MS);
+ if (cachedMeta && typeof cachedMeta === 'object') return cachedMeta;
+ }
+ if (!forceRefresh && getApiUsageRecord().count >= DAILY_API_LIMIT - 5) {
+ const oldKdc = getApiCache('kdc', cleanIsbn, API_CACHE_TTL_MS);
+ return { classNm: String(oldKdc || ''), description: '' };
+ }
+ try {
+ const data = await data4LibProxyFetch('srchDtlList', { isbn13: cleanIsbn, loaninfoYN: 'N' });
+ const detailBook = data?.response?.detail?.[0]?.book;
+ const classNm = cleanCategoryDisplay(detailBook?.class_nm || '');
+ const description = stripHtmlText(detailBook?.description || '').slice(0, 5000);
+ const meta = { classNm, description, authors: detailBook?.authors || '', pubYear: detailBook?.publication_year || '' };
+ setApiCache('d4lMeta', cleanIsbn, meta, 500);
+ if (classNm) setApiCache('kdc', cleanIsbn, classNm, 500);
+ return meta;
+ } catch (e) {
+ return { classNm: '', description: '' };
+ }
+ }
+
  async function fetchDetailedKdcFromData4Lib(isbn, forceRefresh = false) {
  const cleanIsbn = normalizeIsbn(isbn);
  if (cleanIsbn.length !== 10 && cleanIsbn.length !== 13) return '';
@@ -2217,16 +2243,8 @@ function toggleOwnedPlotExpand() {
  const cached = getApiCache('kdc', cleanIsbn, API_CACHE_TTL_MS);
  if (cached !== null) return String(cached || '');
  }
- if (!forceRefresh && getApiUsageRecord().count >= DAILY_API_LIMIT - 5) return '';
- try {
- const data = await data4LibProxyFetch('srchDtlList', { isbn13: cleanIsbn, loaninfoYN: 'N' });
- const detailBook = data?.response?.detail?.[0]?.book;
- const classNm = cleanCategoryDisplay(detailBook?.class_nm || '');
- setApiCache('kdc', cleanIsbn, classNm, 500);
- return classNm;
- } catch (e) {
- return '';
- }
+ const meta = await fetchDetailedMetaFromData4Lib(cleanIsbn, forceRefresh);
+ return meta.classNm || '';
  }
 
  function syncInlineMetaButtons() {
@@ -2324,8 +2342,6 @@ function toggleOwnedPlotExpand() {
    url = (isbnVal.length === 10 || isbnVal.length === 13)
      ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(isbnVal)}`
      : `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(qKey)}&SearchTarget=All&start=h_keyword`;
- } else if (target === 'daum') {
-   url = currentModalKakaoUrl || `https://search.daum.net/search?w=book&q=${encodeURIComponent(qKey)}`;
  } else if (target === 'kyobo') {
    url = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(qKey)}`;
  }
@@ -2348,14 +2364,11 @@ function toggleOwnedPlotExpand() {
 
  const titleVal = (document.getElementById('ownedInputTitle')?.value || '').trim();
  const qKey = isbnVal || extractMainTitleForSearch(titleVal) || titleVal;
- const daumUrl = qKey ? (currentModalKakaoUrl || `https://search.daum.net/search?w=book&q=${encodeURIComponent(qKey)}`) : '';
  const aladinUrl = (isbnVal.length === 10 || isbnVal.length === 13)
    ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(isbnVal)}`
    : (qKey ? `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(qKey)}&SearchTarget=All&start=h_keyword` : '');
 
- const titleLabelHtml = daumUrl
- ? `<a href="${escapeHtml(daumUrl)}" target="_blank" rel="noopener" class="owned-plot-title-link" title="카카오 도서 검색으로 이동">책 소개</a>`
- : '<span>책 소개</span>';
+ const titleLabelHtml = '<span>책 소개</span>';
 
  if (isOwnedPlotEditing) {
    heading.innerHTML = `
@@ -2407,12 +2420,10 @@ function toggleOwnedPlotExpand() {
  }
 
  const storeLinksEl = document.getElementById('ownedTitleStoreLinks');
- const kakaoLinkEl = document.getElementById('ownedKakaoIconLink');
  const kyoboLinkEl = document.getElementById('ownedKyoboIconLink');
  const aladinLinkEl = document.getElementById('ownedAladinIconLink');
  if (storeLinksEl && kyoboLinkEl && aladinLinkEl) {
  if (qKey) {
- if (kakaoLinkEl) kakaoLinkEl.href = currentModalKakaoUrl || `https://search.daum.net/search?w=book&q=${encodeURIComponent(qKey)}`;
  kyoboLinkEl.href = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(qKey)}`;
  aladinLinkEl.href = (isbnVal.length === 10 || isbnVal.length === 13) ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(isbnVal)}` : `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(qKey)}&SearchTarget=All&start=h_keyword`;
  storeLinksEl.classList.remove('hidden');
@@ -2434,7 +2445,23 @@ function toggleOwnedPlotExpand() {
  const boxEl = document.getElementById('ownedAuthorOtherBooksDetails');
  const titleEl = document.getElementById('ownedAuthorOtherBooksTitle');
  const listEl = document.getElementById('ownedAuthorOtherBooksList');
+ const kyoboEl = document.getElementById('ownedAuthorKyoboLink');
+ const aladinEl = document.getElementById('ownedAuthorAladinLink');
  if (!boxEl || !titleEl || !listEl) return;
+ const primaryA = getPrimaryAuthorForModal(authorRaw);
+ if (kyoboEl && aladinEl) {
+   if (primaryA) {
+     kyoboEl.href = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(primaryA)}`;
+     kyoboEl.title = `'${primaryA}' 교보문고에서 검색`;
+     kyoboEl.classList.remove('hidden');
+     aladinEl.href = `https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&KeyAuthor=${encodeURIComponent(primaryA)}&BranchType=1`;
+     aladinEl.title = `'${primaryA}' 알라딘 국내도서 전체 검색`;
+     aladinEl.classList.remove('hidden');
+   } else {
+     kyoboEl.classList.add('hidden');
+     aladinEl.classList.add('hidden');
+   }
+ }
 
  modalAuthorOtherBooksLoadedFor = '';
  modalAuthorOtherBooksList = [];

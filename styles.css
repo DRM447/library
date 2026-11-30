@@ -5439,3 +5439,56 @@ body.quick-sites-open .barcode-corner {
   border-radius: var(--app-card-radius);
   box-shadow: var(--app-card-shadow);
 }
+
+
+/* =========================================================
+ * v192 공통 태그 디자인 통일(북마크 스타일 기준) · 저자명 밑줄 링크
+ * ========================================================= */
+.author-title-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: #94a3b8;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color 0.14s ease, text-decoration-color 0.14s ease;
+}
+.author-title-link:hover {
+  color: var(--primary);
+  text-decoration-color: var(--primary);
+}
+
+/* 북마크 태그 디자인(.bm-card-tag-chip)을 앱 전체 태그 공통 스타일로 반영 */
+.mylib-tag-filter-btn,
+.tag-chip,
+.quick-tag-pick {
+  border: 1px solid #d5e0ea !important;
+  background: #f1f5f9 !important;
+  color: #3b5063 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  line-height: 1.4;
+}
+.mylib-tag-filter-btn:hover,
+.quick-tag-pick:hover {
+  background: #4A6278 !important;
+  border-color: #4A6278 !important;
+  color: #ffffff !important;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tag-chip .tag-chip-del {
+  color: #64748b;
+  font-weight: 700;
+}

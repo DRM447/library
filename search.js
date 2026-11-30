@@ -747,14 +747,26 @@ searchInputEl.addEventListener('input', function () {
  return html;
  }
 
+ function setSameAuthorTitleHtml(titleEl, authorName, fromModal = false) {
+   if (!titleEl) return;
+   const clean = String(authorName || '').trim();
+   if (!clean || clean === '저자 미상') {
+     titleEl.textContent = '저자의 다른 도서';
+     return;
+   }
+   const safe = escapeHtml(clean).replace(/'/g, "\'");
+   const clickFn = fromModal
+     ? `closeOwnedEditModal(); executeSearch('${safe}');`
+     : `executeSearch('${safe}');`;
+   titleEl.innerHTML = `<button type="button" class="author-title-link" onclick="${clickFn}" title="${escapeHtml(clean)} 도서 통합검색">${escapeHtml(clean)}</button>의 다른 도서`;
+ }
+
  function renderSameAuthorStrip() {
  const container = document.getElementById('sameAuthorScroll');
  const titleEl = document.getElementById('sameAuthorApiTitle');
  const { authorName } = sameAuthorPager;
 
- if (titleEl) {
- titleEl.innerText = '저자의 다른 도서';
- }
+ setSameAuthorTitleHtml(titleEl, authorName, false);
 
  if (currentSameAuthorBooks.length === 0) {
  container.innerHTML = `<div class="loading-msg">'${escapeHtml(authorName)}' 저자의 다른 등록 도서가 없습니다.</div>`;
@@ -792,7 +804,6 @@ searchInputEl.addEventListener('input', function () {
  if (titleEl) titleEl.innerText = '저자의 다른 도서';
  if (kyoboLinkEl) kyoboLinkEl.classList.add('hidden');
  if (aladinLinkEl) aladinLinkEl.classList.add('hidden');
- updateFollowButtonEl(document.getElementById('sameAuthorSubBtn'), '');
  container.innerHTML = '<div class="loading-msg">저자 정보가 없어 다른 도서를 조회할 수 없습니다.</div>';
  return;
  }
@@ -805,7 +816,7 @@ searchInputEl.addEventListener('input', function () {
 
  currentSameAuthorBooks = [];
  sameAuthorPager = { authorName, pageNo: 1, numFound: 0, seenTitles, currentIsbn };
- if (titleEl) titleEl.innerText = '저자의 다른 도서';
+ setSameAuthorTitleHtml(titleEl, authorName, false);
  if (kyoboLinkEl) {
    kyoboLinkEl.href = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(authorName)}`;
    kyoboLinkEl.title = `'${authorName}' 교보문고에서 검색`;
@@ -816,7 +827,6 @@ searchInputEl.addEventListener('input', function () {
    aladinLinkEl.title = `'${authorName}' 알라딘 국내도서 전체 검색`;
    aladinLinkEl.classList.remove('hidden');
  }
- updateFollowButtonEl(document.getElementById('sameAuthorSubBtn'), authorName);
 
  const applyKakaoBooks = (rawBooks) => {
  const list = [];

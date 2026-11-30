@@ -1592,6 +1592,7 @@ function runDailyData4LibEnrich() {
     const rowNum = startRow + i;
     const r = values[i];
     const isbn = normalizeIsbnServer_(r[5]); // F열: ISBN
+    const origTitleNorm = normalizeTitleForDup(r[0]); // A열: 책 제목
     lastProcessedRow = rowNum;
 
     if (isbn.length !== 10 && isbn.length !== 13) continue;
@@ -1637,9 +1638,11 @@ function runDailyData4LibEnrich() {
         if (rowNum >= 2 && rowNum <= curLastRow && normalizeIsbnServer_(sheet.getRange(rowNum, 6).getValue()) === isbn) {
           verifiedRow = rowNum;
         } else if (curLastRow >= 2) {
-          const isbnCol = sheet.getRange(2, 6, curLastRow - 1, 1).getValues();
-          for (let k = 0; k < isbnCol.length; k++) {
-            if (normalizeIsbnServer_(isbnCol[k][0]) === isbn) {
+          const titleIsbnCols = sheet.getRange(2, 1, curLastRow - 1, 6).getValues();
+          for (let k = 0; k < titleIsbnCols.length; k++) {
+            const rowIsbn = normalizeIsbnServer_(titleIsbnCols[k][5]);
+            const rowTitleNorm = normalizeTitleForDup(titleIsbnCols[k][0]);
+            if (rowIsbn === isbn && (!origTitleNorm || !rowTitleNorm || rowTitleNorm === origTitleNorm)) {
               verifiedRow = k + 2;
               break;
             }
@@ -1648,12 +1651,24 @@ function runDailyData4LibEnrich() {
         if (verifiedRow !== -1) {
           const targetRange = sheet.getRange(verifiedRow, 1, 1, LIBRARY_HEADERS.length);
           const targetVals = targetRange.getValues()[0];
-          if (newKdc) targetVals[6] = newKdc;   // G열: 분류 (의도적 덮어쓰기 유지)
-          if (newTags) targetVals[17] = newTags; // R열: 태그 (의도적 덮어쓰기 유지)
-          if (newDesc) targetVals[21] = newDesc; // V열: 줄거리 (의도적 덮어쓰기 유지)
-          targetRange.setValues([targetVals]);
-          lastProcessedRow = verifiedRow;
-          updatedCount++;
+          let rowChanged = false;
+          if (newKdc && (!String(targetVals[6] || '').trim() || newKdc.length > String(targetVals[6] || '').trim().length)) {
+            targetVals[6] = newKdc;
+            rowChanged = true;
+          }
+          if (newTags && !String(targetVals[17] || '').trim()) {
+            targetVals[17] = newTags;
+            rowChanged = true;
+          }
+          if (newDesc && (!String(targetVals[21] || '').trim() || newDesc.length > String(targetVals[21] || '').trim().length)) {
+            targetVals[21] = newDesc;
+            rowChanged = true;
+          }
+          if (rowChanged) {
+            targetRange.setValues([targetVals]);
+            updatedCount++;
+          }
+          lastProcessedRow = Math.max(lastProcessedRow, rowNum);
         } else {
           Logger.log('배치 중 삭제/변경된 ISBN 건너뜀: ' + isbn);
         }

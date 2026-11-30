@@ -2475,8 +2475,12 @@ function toggleOwnedPlotExpand() {
  return;
  }
 
- titleEl.innerText = `${primaryAuthor} 저자의 다른 도서`;
- updateFollowButtonEl(document.getElementById('ownedModalFollowBtn'), primaryAuthor);
+ if (typeof setSameAuthorTitleHtml === 'function') {
+   setSameAuthorTitleHtml(titleEl, primaryAuthor, true);
+ } else {
+   const safeA = escapeHtml(primaryAuthor).replace(/'/g, "\'");
+   titleEl.innerHTML = `<button type="button" class="author-title-link" onclick="closeOwnedEditModal(); executeSearch('${safeA}');" title="${escapeHtml(primaryAuthor)} 도서 통합검색">${escapeHtml(primaryAuthor)}</button>의 다른 도서`;
+ }
  listEl.innerHTML = '';
  boxEl.classList.remove('hidden');
  loadOwnedAuthorOtherBooks();

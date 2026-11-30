@@ -406,18 +406,30 @@ function handleMyLibSearchInput() {
    allTagBtn.type = 'button';
    allTagBtn.className = `ridi-chip ${myLibSelectedTags.length === 0 ? 'active' : ''}`;
    allTagBtn.textContent = '전체';
-   allTagBtn.addEventListener('click', () => { setMyLibTagFilter(''); renderMyLibFilterDrawerChips(); });
+   allTagBtn.addEventListener('click', () => { setMyLibTagFilter(''); populateMyLibFilters(); });
    tagContainer.appendChild(allTagBtn);
 
+   const blCount = (Array.isArray(myOwnedBooks) ? myOwnedBooks : []).filter(b => typeof isBlBookClient === 'function' && isBlBookClient(b)).length;
+   if (blCount > 0) {
+     const blBtn = document.createElement('button');
+     blBtn.type = 'button';
+     blBtn.className = `ridi-chip ${typeof myLibBlCategoryActive !== 'undefined' && myLibBlCategoryActive ? 'active' : ''}`;
+     blBtn.textContent = `BL (${blCount})`;
+     blBtn.addEventListener('click', () => toggleMyLibBlCategory());
+     tagContainer.appendChild(blBtn);
+   }
    allTopTags.forEach(([tag, cnt]) => {
+     if (typeof BL_KEYWORD_RE_CLIENT !== 'undefined' && BL_KEYWORD_RE_CLIENT.test(tag)) return;
      const btn = document.createElement('button');
      btn.type = 'button';
      btn.className = `ridi-chip ${myLibSelectedTags.includes(tag) ? 'active' : ''}`;
      btn.textContent = `#${tag} (${cnt})`;
-     btn.addEventListener('click', () => { setMyLibTagFilter(tag); renderMyLibFilterDrawerChips(); });
+     btn.addEventListener('click', () => { setMyLibTagFilter(tag); populateMyLibFilters(); });
      tagContainer.appendChild(btn);
    });
  }
+ if (typeof renderMyLibAuthorDrawerFilters === 'function') renderMyLibAuthorDrawerFilters();
+ if (typeof renderMyLibBlSubBars === 'function') renderMyLibBlSubBars();
 
  // 대여처 필터 채우기 (로고 + 도서관명 한 줄)
  const srcContainer = document.getElementById('myLibSourceFilters');
@@ -717,6 +729,7 @@ function handleMyLibSearchInput() {
    const freq = new Map();
    let untagged = 0;
    myOwnedBooks.forEach(b => {
+     if (typeof isBlBookClient === 'function' && isBlBookClient(b)) return;
      const list = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(t => t && !isEbookTagToken(t) && t !== '종이책');
      if (list.length === 0) untagged++;
      Array.from(new Set(list)).forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
@@ -3973,14 +3986,21 @@ function openTagSheet(mode) {
     activeVal = typeof bmActiveTagFilter !== 'undefined' ? bmActiveTagFilter : 'all';
     bms.forEach(b => {
       const list = typeof parseBookmarkTags === 'function' ? parseBookmarkTags(b.tags) : [];
-      list.forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
+      list.forEach(t => {
+        if (typeof BL_KEYWORD_RE_CLIENT !== 'undefined' && BL_KEYWORD_RE_CLIENT.test(t)) return;
+        freq.set(t, (freq.get(t) || 0) + 1);
+      });
     });
   } else {
     totalCount = myOwnedBooks.length;
     activeVal = (Array.isArray(myLibSelectedTags) && myLibSelectedTags.length === 1) ? myLibSelectedTags[0] : 'all';
     myOwnedBooks.forEach(b => {
+      if (typeof isBlBookClient === 'function' && isBlBookClient(b)) return;
       const list = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(t => t && !isEbookTagToken(t) && t !== '종이책');
-      Array.from(new Set(list)).forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
+      Array.from(new Set(list)).forEach(t => {
+        if (typeof BL_KEYWORD_RE_CLIENT !== 'undefined' && BL_KEYWORD_RE_CLIENT.test(t)) return;
+        freq.set(t, (freq.get(t) || 0) + 1);
+      });
     });
   }
 
@@ -4230,7 +4250,7 @@ function toggleMyLibBlCategory() {
   }
   renderMyLibSubjectFilterBar();
   renderMyLibBlSubBars();
-  if (typeof renderMyLibFilterDrawerChips === 'function') renderMyLibFilterDrawerChips();
+  if (typeof populateMyLibFilters === 'function') populateMyLibFilters();
   if (typeof renderMyLibActiveChips === 'function') renderMyLibActiveChips();
   if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
 }
@@ -4363,4 +4383,52 @@ if (_v203OrigActiveChips) {
     }
     return res;
   };
+}
+
+
+/* =========================================================
+ * v208: 공용 저자별 전체보기 바텀시트 (북마크 · 내 서재)
+ * ========================================================= */
+let _activeAuthorSheetMode = 'bookmark';
+function openAuthorSheet(mode) {
+  _activeAuthorSheetMode = mode === 'library' ? 'library' : 'bookmark';
+  const overlay = document.getElementById('subjectSheetOverlay');
+  const titleEl = document.getElementById('subjectSheetTitle');
+  const listEl = document.getElementById('subjectSheetList');
+  if (!overlay || !listEl) return;
+
+  if (titleEl) titleEl.textContent = _activeAuthorSheetMode === 'bookmark' ? '북마크 저자별 전체보기' : '내 서재 저자별 전체보기';
+
+  let list = [];
+  let activeVal = 'all';
+  let totalCount = 0;
+
+  if (_activeAuthorSheetMode === 'bookmark') {
+    const bms = typeof getBookmarks === 'function' ? getBookmarks() : [];
+    totalCount = bms.length;
+    activeVal = typeof bmActiveAuthorFilter !== 'undefined' ? bmActiveAuthorFilter : 'all';
+    list = typeof getBookmarkMultiAuthorsList === 'function' ? getBookmarkMultiAuthorsList(bms) : [];
+  } else {
+    totalCount = myOwnedBooks.length;
+    activeVal = myLibSelectedAuthor || 'all';
+    list = typeof getMultiOwnedAuthorsList === 'function' ? getMultiOwnedAuthorsList(2) : [];
+  }
+
+  let html = `<button type="button" class="subject-sheet-chip ${activeVal === 'all' ? 'active' : ''}" onclick="selectAuthorFromSheet('all')">전체 <span class="subject-sheet-cnt">${totalCount}</span></button>`;
+  list.forEach(({ name, count }) => {
+    const safe = escapeHtml(name).replace(/'/g, "\\'");
+    html += `<button type="button" class="subject-sheet-chip ${activeVal === name ? 'active' : ''}" onclick="selectAuthorFromSheet('${safe}')">${escapeHtml(name)} <span class="subject-sheet-cnt">${count}</span></button>`;
+  });
+  listEl.innerHTML = html;
+  overlay.classList.add('open');
+  refreshIcons(overlay);
+}
+
+function selectAuthorFromSheet(authorName) {
+  closeSubjectSheet();
+  if (_activeAuthorSheetMode === 'bookmark') {
+    if (typeof selectBookmarkAuthorFilter === 'function') selectBookmarkAuthorFilter(authorName);
+  } else {
+    setMyLibAuthorFilter(authorName === 'all' ? '' : authorName);
+  }
 }

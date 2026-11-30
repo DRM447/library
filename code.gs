@@ -1,5 +1,5 @@
 /**
- * All Books 통합 Google Apps Script (Code.gs · v203)
+ * All Books 통합 Google Apps Script (Code.gs · v207)
  *
  * [시트 1: 전체_도서_리스트 — 통합 22열 구조 (내 서재 + 북마크 · 태그 단일화)]
  *  - 기본 서지 (A~I): A:책 제목, B:저자, C:저자 외, D:출판사, E:출간연도, F:ISBN, G:분류, H:시리즈, I:시리즈 넘버
@@ -1364,6 +1364,9 @@ function doPost(e) {
         }
       }
 
+      if (!String(book.tags || '').trim()) {
+        book.tags = inferTagsForSingleBook_(book);
+      }
       const nextRow = sheet.getLastRow() + 1;
       const rowArr = buildLibraryRowArray(book);
       const range = sheet.getRange(nextRow, 1, 1, LIBRARY_HEADERS.length);
@@ -1428,7 +1431,11 @@ function doPost(e) {
       }
       removeBookmarkByIsbn(ss, b.isbn);
       const nextRow = sheet.getLastRow() + 1;
-      const rowArr = buildLibraryRowArray(Object.assign({}, b, { isBookmark: true }));
+      const bmBook = Object.assign({}, b, { isBookmark: true });
+      if (!String(bmBook.tags || '').trim()) {
+        bmBook.tags = inferTagsForSingleBook_(bmBook);
+      }
+      const rowArr = buildLibraryRowArray(bmBook);
       const range = sheet.getRange(nextRow, 1, 1, LIBRARY_HEADERS.length);
       range.setNumberFormat('@');
       range.setValues([rowArr]);
@@ -1918,14 +1925,17 @@ function migrateToUnifiedSheet() {
  * ========================================================= */
 const TAG_SYNONYM_RULES_ = [
   { target: 'SF', re: /^(sf|sf판타지선|장르소설정기간행물|공상과학|사이버펑크|디스토피아|스페이스오페라)$/i },
-  { target: '진화·생명', re: /^(진화|진화론|생명|유전자|이기적\s*유전자|생명과학|생물진화|생물학|다윈|통섭|동물|생태|생태학|환경|바이오|미토콘드리아)$/i },
-  { target: '우주', re: /^(우주|천문학|천체|지구|코스모스|블랙홀|행성)$/i },
+  { target: '진화·생명', re: /^(진화|진화론|생명|유전자|이기적\s*유전자|생명과학|생물진화|생물학|다윈|통섭|바이오|미토콘드리아|진화생물학)$/i },
+  { target: '동물·생태', re: /^(동물|동물권|동물학대|동물윤리|인간동물학|고양이|길고양이|반려동물|야생동물|곤충|바퀴벌레|생태|생태학|도시생태|생태윤리|환경|비건|비거니즘|채식|육식|축산|해충|침입종)$/i },
+  { target: '우주', re: /^(우주|천문학|천체|지구|코스모스|블랙홀|행성|우주론)$/i },
   { target: '기초과학', re: /^(물리학|물리|화학|나노화학|수학|미적분|개념시리즈|양자|양자역학|상대성이론)$/i },
-  { target: '페미니즘·젠더', re: /^(여성|여자|페미니즘|젠더|여성학|퀴어|lgbtq|성소수자|성평등|여권)$/i },
-  { target: '정치', re: /^(정치|정치학|파시즘|민주주의|국가|전쟁|국제정치|외교|정당|선거|지정학)$/i },
-  { target: '사회', re: /^(사회|사회학|사회문제|사회윤리|차별|혐오|노동|인권|불평등|빈곤|계급|공정)$/i },
-  { target: '심리·행동', re: /^(심리|심리학|행동|행동경제|행동경제학|뇌과학|인지|인지심리|설득|습관|정신분석|프로이트)$/i },
-  { target: '종교·무신론', re: /^(종교|기독교|가톨릭|불교|신앙|무신론|창조론|신학)$/i },
+  { target: '페미니즘·젠더', re: /^(여성|여자|페미니즘|젠더|여성학|퀴어|lgbtq|성소수자|성평등|여권|여성혐오|마녀사냥)$/i },
+  { target: '혐오·차별', re: /^(혐오|혐오표현|차별|혐중|반중|호남혐오|지역주의|인종주의|인종차별|연령주의|배제|편견|타자화|부족주의|능력주의|우생학|모멸감|소수자)$/i },
+  { target: '반지성·유사과학', re: /^(반지성주의|반지성|유사과학|음모론|창조과학|창조론|지적설계|지구평평설|탈진실|포스트트루스|가짜뉴스|회의주의|과학부정|반진화론|미신)$/i },
+  { target: '정치', re: /^(정치|정치학|극우|극단주의|파시즘|권위주의|독재|민주주의|국가|전쟁|국제정치|외교|정당|선거|지정학|진보|보수|북한|남북갈등|분단|반공주의)$/i },
+  { target: '사회', re: /^(사회|사회학|사회문제|사회윤리|노동|인권|불평등|빈곤|계급|공정|환대)$/i },
+  { target: '심리·행동', re: /^(심리|심리학|진화심리학|도덕심리|행동|행동경제|행동경제학|뇌과학|신경과학|신경정치학|인지|인지과학|인지심리|편향|확증편향|설득|습관|정신분석|프로이트)$/i },
+  { target: '종교', re: /^(과학·종교|종교·무신론|종교|기독교|개신교|가톨릭|불교|복음주의|근본주의|문자주의|신앙|무신론|신학|성경|성서|종교사회학|유신진화론|교회|그리스도인)$/i },
   { target: '고전', re: /^(고전|세계고전|동양고전|서양고전)$/i },
   { target: '만화', re: /^(만화|그래픽노블|웹툰|코믹스)$/i }
 ];
@@ -2011,4 +2021,187 @@ function simplifyAllTags() {
     range.setValues(vals);
   }
   Logger.log('태그 간략화 완료: 백업=' + backupName + ', 정리된 행=' + changedRows + '/' + vals.length);
+}
+
+
+/* =========================================================
+ * [v205] 책 제목 · 저자 · 분류 · 줄거리 기반 14개 대표 태그 자동 채우기
+ * - Apps Script 편집기 상단에서 autoFillTagsFromBookContent() 1회 실행
+ * - 기존 태그(BL 키워드 포함)는 보존하고, 비어 있거나 누락된 대표 태그를 최대 3개까지 채웁니다.
+ * - 문학(소설) 책에 줄거리 단어 때문에 비문학 태그가 잘못 붙는 오탐을 차단합니다.
+ * ========================================================= */
+const CONTENT_TAG_RULES_ = [
+  {
+    tag: 'SF',
+    tkRe: /(SF|에스에프|공상과학|사이버펑크|디스토피아|삼체|파운데이션|듄\b|멋진\s*신세계|1984|화씨\s*451|스페이스\s*오페라|안드로이드|타임머신)/i,
+    dRe: /(SF\s*소설|사이언스\s*픽션|공상과학|사이버펑크|디스토피아|외계\s*문명|외계\s*지성체|인공지능\s*로봇|성간\s*여행)/i,
+    allowFic: true
+  },
+  {
+    tag: '반지성·유사과학',
+    tkRe: /(반지성|유사과학|음모론|창조과학|창조론|지적\s*설계|지구\s*평평|평평한\s*지구|탈진실|포스트트루스|가짜\s*뉴스|회의주의|과학\s*부정|반진화론|악령이\s*출몰|의혹을\s*팝니다|왜\s*사람들은\s*이상한)/i,
+    dRe: /(반지성주의|유사과학|창조과학|지적\s*설계론|지구평평설|탈진실|과학\s*부정론|음모론)/i,
+    allowFic: false
+  },
+  {
+    tag: '혐오·차별',
+    tkRe: /(혐오|차별|편견|혐중|반중|짱깨주의|전라디언|호남\s*혐오|지역주의|인종주의|인종\s*차별|연령주의|능력주의|우생학|모멸감|부족주의|선량한\s*차별|말이\s*칼이|편향의\s*종말)/i,
+    dRe: /(혐오\s*표현|혐오\s*범죄|구조적\s*차별|인종\s*차별|성차별|연령\s*차별|소수자\s*혐오|타자화|우생학|능력주의|부족\s*본능)/i,
+    allowFic: false
+  },
+  {
+    tag: '심리·행동',
+    tkRe: /(심리학|심리|진화심리|도덕심리|행동경제|뇌과학|신경과학|인지과학|넛지|설득의|습관|정신분석|프로이트|트라우마|바른\s*마음|행동\s*\(|조너선\s*하이트|새폴스키|카너먼)/i,
+    dRe: /(심리학|진화심리|행동경제|뇌과학|신경과학|인지과학|인지\s*편향|확증\s*편향|정신분석|심리적\s*방어기제)/i,
+    allowFic: false
+  },
+  {
+    tag: '진화·생명',
+    tkRe: /(진화론|진화생물|진화|유전자|DNA|게놈|세포|미토콘드리아|생명과학|생물학|다윈|도킨스|최재천|스티븐\s*제이\s*굴드|통섭|미생물|바이러스|호모\s*사피엔스|생명의\s*기원)/i,
+    dRe: /(진화론|자연선택|진화생물학|분자생물학|유전학|게놈|미토콘드리아|생명과학)/i,
+    allowFic: false
+  },
+  {
+    tag: '동물·생태',
+    tkRe: /(동물권|동물\s*해방|동물학대|동물원|동물\s*윤리|길고양이|길냥이|고양이|반려동물|야생동물|바퀴벌레|곤충|개미|꿀벌|조류|생태계|생태학|생태적|기후\s*위기|지구\s*온난화|비건|비거니즘|채식|육식|축산|침입종)/i,
+    dRe: /(동물권|동물\s*해방|동물학대|길고양이|인간동물학|도시\s*생태|생태\s*윤리|비거니즘|종차별주의|공장식\s*축산|침입종)/i,
+    allowFic: false
+  },
+  {
+    tag: '우주',
+    tkRe: /(우주론|우주|천문학|천체|코스모스|빅뱅|블랙홀|은하|행성|태양계|칼\s*세이건|스티븐\s*호킹|닐\s*디그래스|브라이언\s*그린|암흑\s*에너지)/i,
+    dRe: /(우주론|천문학|천체물리학|빅뱅\s*우주|블랙홀|암흑\s*물질|암흑\s*에너지)/i,
+    allowFic: false
+  },
+  {
+    tag: '기초과학',
+    tkRe: /(물리학|물리의|양자\s*역학|양자\s*물리|열역학|화학|주기율표|원소|나노화학|수학|미적분|로그의|삼각함수|기하학|파인만|뉴턴|아인슈타인|패러다임|과학혁명)/i,
+    dRe: /(물리학|양자역학|상대성이론|화학|주기율표|수학|미적분|과학사|과학철학)/i,
+    allowFic: false
+  },
+  {
+    tag: '페미니즘·젠더',
+    tkRe: /(페미니즘|페미니스트|젠더|여성학|여성\s*혐오|가부장|성평등|여권|퀴어|LGBTQ|성소수자|동성애|트랜스젠더|마녀사냥|자기만의\s*방|보부아르|여성\s*세계사|여성시대)/i,
+    dRe: /(페미니즘|젠더|여성학|여성\s*혐오|가부장제|퀴어|성소수자|LGBTQ)/i,
+    allowFic: true
+  },
+  {
+    tag: '종교',
+    tkRe: /(기독교|개신교|가톨릭|불교|이슬람|종교|신학|성경|성서|복음주의|근본주의|문자주의|무신론|유신론|창조주|만들어진\s*신|신을\s*찾는|주문을\s*깨다|신의\s*언어|교회|그리스도인|전광훈|목사)/i,
+    dRe: /(기독교|개신교|종교사회학|복음주의|근본주의|문자주의|무신론|유신진화론|창조주|성서\s*비평)/i,
+    allowFic: false
+  },
+  {
+    tag: '정치',
+    tkRe: /(정치학|정치철학|정치|민주주의|파시즘|극우|우파|극단주의|권위주의|독재|전체주의|국가란|자유주의|사회계약|마르크스|자본론|반공주의|진보|보수|북한|남북갈등|분단|통일|선거|투표|정당|유시민|정의란|전광훈)/i,
+    dRe: /(정치학|민주주의|파시즘|극우|권위주의|전체주의|자유주의|사회계약론|남북관계|대북정책|진보와\s*보수)/i,
+    allowFic: false
+  },
+  {
+    tag: '사회',
+    tkRe: /(사회학|사회\s*문제|불평등|빈곤|계급|노동|인권|자본주의|경제학|경제경영|공정|환대|뒤르켐|막스\s*베버|푸코|부르디외|지적\s*대화)/i,
+    dRe: /(사회학|사회\s*불평등|계급\s*문제|노동\s*문제|인권\s*문제|자본주의\s*체제|경제학)/i,
+    allowFic: false
+  },
+  {
+    tag: '고전',
+    tkRe: /(고전|셰익스피어|오셀로|햄릿|맥베스|톨스토이|도스토옙스키|빅토르\s*위고|레\s*미제라블|제인\s*오스틴|브론테|제인\s*에어|디킨스|카프카|헤르만\s*헤세|데미안|플라톤|아리스토텔레스|소크라테스|논어|맹자|노자|장자|사기\b|루소|칸트|니체|데카르트|스피노자|마키아벨리|월든|동물농장|노인과\s*바다)/i,
+    dRe: /(세계\s*문학\s*고전|철학\s*고전|인문학\s*고전|고전\s*명작)/i,
+    allowFic: true
+  },
+  {
+    tag: '만화',
+    tkRe: /(만화|그래픽노블|웹툰|코믹스|하트스토퍼)/i,
+    dRe: /(만화|그래픽노블|웹툰)/i,
+    allowFic: true
+  }
+];
+
+function inferTagsForSingleBook_(book) {
+  if (!book) return '';
+  const title = String(book.title || '').trim();
+  if (!title) return '';
+  const author = String(book.author || '').trim();
+  const kdc = String(book.kdc || '').trim();
+  if (/^bl$/i.test(kdc)) return '';
+  const desc = String(book.description || '').trim().slice(0, 500);
+  const isFiction = /^문학/.test(kdc);
+  const titleKdc = title + ' ' + author + ' ' + kdc;
+  const tags = [];
+
+  for (let k = 0; k < CONTENT_TAG_RULES_.length; k++) {
+    const rule = CONTENT_TAG_RULES_[k];
+    if (tags.indexOf(rule.tag) === -1 && rule.tkRe.test(titleKdc)) {
+      tags.push(rule.tag);
+    }
+  }
+  if (tags.length < 3 && desc) {
+    for (let k = 0; k < CONTENT_TAG_RULES_.length; k++) {
+      const rule = CONTENT_TAG_RULES_[k];
+      if (isFiction && !rule.allowFic) continue;
+      if (tags.indexOf(rule.tag) === -1 && rule.dRe.test(desc)) {
+        tags.push(rule.tag);
+      }
+    }
+  }
+  return tags.slice(0, 3).join(', ');
+}
+
+function autoFillTagsFromBookContent() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(LIBRARY_SHEET_NAME);
+  if (!sheet) throw new Error('전체_도서_리스트 시트를 찾을 수 없습니다.');
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const range = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length);
+  const vals = range.getValues();
+  let updatedRows = 0;
+
+  for (let i = 0; i < vals.length; i++) {
+    const r = vals[i];
+    const title = String(r[COL.title] || '').trim();
+    if (!title) continue;
+    const author = String(r[COL.author] || '').trim();
+    const kdc = String(r[COL.kdc] || '').trim();
+    const orig = String(r[COL.tags] || '').trim();
+    const desc = String(r[COL.description] || '').trim().slice(0, 500);
+
+    // BL 책은 사용자가 직접 입력한 키워드 그대로 유지
+    if (/^bl$/i.test(kdc)) continue;
+
+    const tags = orig ? Array.from(new Set(orig.split(/[,，\n#]+/).map(t => t.trim()).filter(Boolean).map(t => (t === '과학·종교' || t === '종교·무신론') ? '종교' : t))) : [];
+    const isFiction = /^문학/.test(kdc);
+    const titleKdc = title + ' ' + author + ' ' + kdc;
+
+    // 1차: 제목 · 저자 · 분류 기준 (높은 정확도)
+    for (let k = 0; k < CONTENT_TAG_RULES_.length; k++) {
+      const rule = CONTENT_TAG_RULES_[k];
+      if (tags.indexOf(rule.tag) === -1 && rule.tkRe.test(titleKdc)) {
+        tags.push(rule.tag);
+      }
+    }
+    // 2차: 줄거리 기준 (3개 미만일 때 보강, 문학 오탐 차단)
+    if (tags.length < 3 && desc) {
+      for (let k = 0; k < CONTENT_TAG_RULES_.length; k++) {
+        const rule = CONTENT_TAG_RULES_[k];
+        if (isFiction && !rule.allowFic) continue;
+        if (tags.indexOf(rule.tag) === -1 && rule.dRe.test(desc)) {
+          tags.push(rule.tag);
+        }
+      }
+    }
+
+    const nextStr = tags.slice(0, 3).join(', ');
+    if (nextStr && nextStr !== orig) {
+      r[COL.tags] = nextStr;
+      updatedRows++;
+    }
+  }
+
+  if (updatedRows > 0) {
+    range.setValues(vals);
+  }
+  Logger.log('대표 태그 자동 채우기 완료: 보강된 행=' + updatedRows + '/' + vals.length);
 }

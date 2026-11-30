@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=203">
+  <link rel="stylesheet" href="styles.css?v=208">
 </head>
 <body data-tab="home">
   <!-- 동기화 · 오프라인 상태 배너 -->
@@ -249,13 +249,12 @@
   <div id="authorsModal" class="app-tab-view app-tab-authors">
     <div class="bookmark-modal-box">
       <div class="app-tab-head">
-        <div class="mylib-header authors-tab-header">
-          <div class="tab-header-left">
-            <button type="button" class="tab-brand-inline" onclick="switchAppTab('home')" title="홈으로 이동" aria-label="All Books 홈">
+        <div class="tab-brand-top-row"><button type="button" class="tab-brand-inline" onclick="switchAppTab('home')" title="홈으로 이동" aria-label="All Books 홈">
               <img class="tab-corner-icon" data-brand-slot="icon" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
               <img class="tab-corner-wordmark-img" data-brand-slot="wordmark" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="All Books">
-            </button>
-          </div>
+            </button></div>
+        <div class="mylib-header authors-tab-header">
+          <div class="tab-header-left"></div>
           <h3 class="mylib-header-title">관심 작가</h3>
           <div class="mylib-header-actions">
             <button type="button" class="mylib-ghost-icon-btn" onclick="openMyLibManageSheet()" title="설정 및 관리" aria-label="설정 및 관리">
@@ -295,13 +294,12 @@
         <button type="button" class="ms-cancel-btn" onclick="exitBookmarkMultiSelectMode()">취소</button>
       </div>
       <div class="app-tab-head">
-        <div class="mylib-header">
-          <div class="tab-header-left">
-            <button type="button" class="tab-brand-inline" onclick="switchAppTab('home')" title="홈으로 이동" aria-label="All Books 홈">
+        <div class="tab-brand-top-row"><button type="button" class="tab-brand-inline" onclick="switchAppTab('home')" title="홈으로 이동" aria-label="All Books 홈">
               <img class="tab-corner-icon" data-brand-slot="icon" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
               <img class="tab-corner-wordmark-img" data-brand-slot="wordmark" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="All Books">
-            </button>
-          </div>
+            </button></div>
+        <div class="mylib-header">
+          <div class="tab-header-left"></div>
           <h3 class="mylib-header-title">북마크</h3>
           <div class="mylib-header-actions">
             <button type="button" class="mylib-ghost-icon-btn" onclick="openMyLibManageSheet()" title="설정 및 관리" aria-label="설정 및 관리">
@@ -311,17 +309,39 @@
           </div>
         </div>
         <div class="bm-toolbar">
-          <div class="search-input-wrap bm-search-wrap">
-            <input type="search" id="bookmarkSearchInput" class="mylib-search-input" enterkeyhint="search" autocomplete="off" placeholder="북마크 제목, 저자, 태그 검색" oninput="handleBookmarkSearchInput()">
-            <button type="button" id="bookmarkSearchClearBtn" class="search-clear-btn hidden" onclick="clearBookmarkSearchInput()" title="검색어 지우기" aria-label="검색어 지우기"><i data-lucide="x" size="14"></i></button>
+          <div class="mylib-search-filter-row">
+            <div class="search-input-wrap bm-search-wrap">
+              <input type="search" id="bookmarkSearchInput" class="mylib-search-input" enterkeyhint="search" autocomplete="off" placeholder="북마크 제목, 저자, 태그 검색" oninput="handleBookmarkSearchInput()">
+              <button type="button" id="bookmarkSearchClearBtn" class="search-clear-btn hidden" onclick="clearBookmarkSearchInput()" title="검색어 지우기" aria-label="검색어 지우기"><i data-lucide="x" size="14"></i></button>
+            </div>
+            <button type="button" id="bmFilterToggleBtn" class="mylib-filter-toggle-btn" onclick="toggleBmFilterDrawer()" aria-expanded="false" title="필터" aria-label="필터">
+              <i data-lucide="sliders-horizontal" size="16"></i>
+              <span id="bmFilterCountBadge" class="mylib-filter-count-badge hidden">0</span>
+            </button>
           </div>
-          <div class="bm-tag-filter-row">
-            <div id="bookmarkTagFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 태그별 분류"></div>
+          <div class="bm-unified-filter-row">
+            <span class="bm-filter-row-label">태그</span>
+            <div id="bookmarkTagFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 태그 분류"></div>
             <button type="button" id="bmTagExpandBtn" class="bm-tag-expand-btn hidden" onclick="openTagSheet('bookmark')" aria-expanded="false" title="태그 전체보기">전체보기 ▾</button>
           </div>
-          <div id="bmAuthorFilterRow" class="bm-author-filter-row hidden">
-            <span class="bm-author-filter-label">저자별 보기</span>
-            <div id="bmAuthorFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 저자별 보기"></div>
+          <div id="bmAuthorFilterRow" class="bm-unified-filter-row hidden">
+            <span class="bm-filter-row-label">저자별</span>
+            <div id="bmAuthorFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="북마크 저자별 분류"></div>
+            <button type="button" id="bmAuthorExpandBtn" class="bm-tag-expand-btn hidden" onclick="openAuthorSheet('bookmark')" aria-expanded="false" title="저자별 전체보기">전체보기 ▾</button>
+          </div>
+          <div id="bmFilterDrawer" class="mylib-filter-drawer hidden">
+            <div class="ridi-filter-row">
+              <div class="ridi-filter-label">태그</div>
+              <div class="ridi-filter-options" id="bmTagDrawerFilters"></div>
+            </div>
+            <div class="ridi-filter-row" style="border-bottom: 1px solid var(--border);">
+              <div class="ridi-filter-label">저자별</div>
+              <div class="ridi-filter-options" id="bmAuthorDrawerFilters"></div>
+            </div>
+            <div class="ridi-filter-footer">
+              <button type="button" class="ridi-reset-btn" onclick="resetBmFilters()">전체해제</button>
+              <button type="button" class="ridi-done-btn" onclick="toggleBmFilterDrawer(false)">닫기</button>
+            </div>
           </div>
           <div class="app-tab-count-bar">
             <span id="bookmarkResultInfo" class="app-tab-result-info">총 0권</span>
@@ -470,10 +490,6 @@
           <p id="memoModalBookAuthor" class="quick-popover-book-author"></p>
         </div>
       </div>
-        <input type="search" id="bmMemoSubjectSearchInput" class="form-input subject-picker-search" autocomplete="off" placeholder="기존 주제 찾기 (없을 때만 아래 버튼으로 추가)" oninput="renderBmSubjectPicker()" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleBmSubjectEnter();}">
-        <div id="bmMemoSubjectPickerList" class="subject-picker-list"></div>
-        <button type="button" id="bmMemoSubjectAddBtn" class="subject-add-new-btn hidden" onclick="addNewBmSubjectFromInput()"></button>
-      </div>
       <div class="bm-memo-tag-section">
         <label class="form-label" for="bmMemoTagInput" style="margin-bottom:5px;">태그</label>
         <div id="bmMemoTagChipBox" class="tag-chip-editor" style="min-height:36px; padding:5px 7px;" onclick="document.getElementById('bmMemoTagInput').focus()">
@@ -500,13 +516,12 @@
         <button type="button" class="ms-cancel-btn" onclick="exitMyLibMultiSelectMode()">취소</button>
       </div>
       <div class="app-tab-head">
-        <div class="mylib-header">
-          <div class="tab-header-left">
-            <button type="button" class="tab-brand-inline" onclick="switchAppTab('home')" title="홈으로 이동" aria-label="All Books 홈">
+        <div class="tab-brand-top-row"><button type="button" class="tab-brand-inline" onclick="switchAppTab('home')" title="홈으로 이동" aria-label="All Books 홈">
               <img class="tab-corner-icon" data-brand-slot="icon" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
               <img class="tab-corner-wordmark-img" data-brand-slot="wordmark" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="All Books">
-            </button>
-          </div>
+            </button></div>
+        <div class="mylib-header">
+          <div class="tab-header-left"></div>
           <h3 class="mylib-header-title">내 서재</h3>
           <div class="mylib-header-actions">
             <button type="button" class="mylib-ghost-icon-btn" id="myLibDupFilterBtn" onclick="openMyLibManageSheet()" title="설정 및 관리" aria-label="설정 및 관리">
@@ -604,7 +619,7 @@
             </div>
           </div>
           <div class="ridi-filter-row">
-            <div class="ridi-filter-label">저자별 보기</div>
+            <div class="ridi-filter-label">저자별</div>
             <div class="ridi-filter-options" id="myLibAuthorDrawerFilters"></div>
           </div>
           <div class="ridi-filter-row" style="border-bottom: 1px solid var(--border);">
@@ -1099,11 +1114,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=203"></script>
-  <script src="api.js?v=203"></script>
-  <script src="library.js?v=203"></script>
-  <script src="search.js?v=203"></script>
-  <script src="bookmark.js?v=203"></script>
-  <script src="app.js?v=203"></script>
+  <script src="icons.js?v=208"></script>
+  <script src="api.js?v=208"></script>
+  <script src="library.js?v=208"></script>
+  <script src="search.js?v=208"></script>
+  <script src="bookmark.js?v=208"></script>
+  <script src="app.js?v=208"></script>
 </body>
 </html>

@@ -244,10 +244,7 @@ refreshIcons();
      isMyLibActivelyScrolling = true;
      if (myLibScrollIdleTimer) clearTimeout(myLibScrollIdleTimer);
      myLibScrollIdleTimer = setTimeout(() => { isMyLibActivelyScrolling = false; }, 140);
-     const filterDrawer = document.getElementById('myLibFilterDrawer');
-     if (filterDrawer && !filterDrawer.classList.contains('hidden') && window.scrollY > 24) {
-       if (typeof toggleMyLibFilterDrawer === 'function') toggleMyLibFilterDrawer(false);
-     }
+     // v208: 필터 드로어는 스크롤이나 외부 터치 시 자동 닫히지 않음
    }, { passive: true });
  })();
 

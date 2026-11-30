@@ -665,11 +665,11 @@
    const box = document.getElementById('bmMemoTagChipBox');
    const inp = document.getElementById('bmMemoTagInput');
    if (!box || !inp) return;
-   box.querySelectorAll('.tag-chip').forEach(el => el.remove());
+   box.querySelectorAll('.tag-chip-item, .tag-chip').forEach(el => el.remove());
    bmModalTagList.forEach((tag, idx) => {
      const chip = document.createElement('span');
-     chip.className = 'tag-chip';
-     chip.innerHTML = `#${escapeHtml(tag)} <button type="button" class="tag-chip-del" aria-label="${escapeHtml(tag)} 삭제" onclick="event.stopPropagation(); removeBookmarkModalTag(${idx})">×</button>`;
+     chip.className = 'tag-chip-item';
+     chip.innerHTML = `#${escapeHtml(tag)} <button type="button" class="tag-chip-remove" aria-label="${escapeHtml(tag)} 삭제" onclick="event.stopPropagation(); removeBookmarkModalTag(${idx})">✕</button>`;
      box.insertBefore(chip, inp);
    });
 
@@ -2992,4 +2992,100 @@ function renderBookmarkAuthorFilterBar(bookmarks) {
     html += `<button type="button" class="bm-tag-filter-chip ${bmActiveAuthorFilter === name ? 'active' : ''}" onclick="selectBookmarkAuthorFilter('${safe}')">${escapeHtml(name)} <span style="opacity:0.7;">${count}</span></button>`;
   });
   bar.innerHTML = html;
+}
+
+
+/* =========================================================
+ * v208: 북마크 필터 드로어 (태그 · 저자별) & 저자별 전체보기 버튼 제어
+ * ========================================================= */
+function getBookmarkMultiAuthorsList(bookmarks) {
+  const counts = new Map();
+  const displayMap = new Map();
+  (Array.isArray(bookmarks) ? bookmarks : []).forEach(b => {
+    const primary = normalizeBmPrimaryAuthor_(b.author);
+    if (!primary || primary.length < 2) return;
+    const key = primary.toLowerCase().replace(/\s+/g, '');
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (!displayMap.has(key)) displayMap.set(key, primary);
+  });
+  return Array.from(counts.entries())
+    .filter(([, cnt]) => cnt >= 2)
+    .map(([key, cnt]) => ({ name: displayMap.get(key), count: cnt }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+}
+
+function toggleBmFilterDrawer(forceOpen) {
+  const drawer = document.getElementById('bmFilterDrawer');
+  const btn = document.getElementById('bmFilterToggleBtn');
+  if (!drawer) return;
+  const willOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('hidden');
+  drawer.classList.toggle('hidden', !willOpen);
+  if (btn) {
+    btn.classList.toggle('active', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+  if (willOpen) renderBmFilterDrawerContents();
+}
+
+function resetBmFilters() {
+  bmActiveTagFilter = 'all';
+  bmActiveAuthorFilter = 'all';
+  loadBookmarks(false);
+  renderBmFilterDrawerContents();
+}
+
+function updateBmFilterCountBadge() {
+  const badge = document.getElementById('bmFilterCountBadge');
+  if (!badge) return;
+  let cnt = 0;
+  if (bmActiveTagFilter && bmActiveTagFilter !== 'all') cnt++;
+  if (bmActiveAuthorFilter && bmActiveAuthorFilter !== 'all') cnt++;
+  badge.textContent = String(cnt);
+  badge.classList.toggle('hidden', cnt === 0);
+}
+
+function renderBmFilterDrawerContents() {
+  const bms = getBookmarks();
+  const tagBox = document.getElementById('bmTagDrawerFilters');
+  const auBox = document.getElementById('bmAuthorDrawerFilters');
+
+  if (tagBox) {
+    const tagCounts = new Map();
+    bms.forEach(b => parseBookmarkTags(b.tags).forEach(t => tagCounts.set(t, (tagCounts.get(t) || 0) + 1)));
+    const sorted = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+    let html = `<button type="button" class="ridi-chip ${bmActiveTagFilter === 'all' ? 'active' : ''}" onclick="selectBookmarkTagFilter('all'); renderBmFilterDrawerContents();">전체</button>`;
+    sorted.forEach(([t, c]) => {
+      const safe = escapeHtml(t).replace(/'/g, "\\'");
+      html += `<button type="button" class="ridi-chip ${bmActiveTagFilter === t ? 'active' : ''}" onclick="selectBookmarkTagFilter('${safe}'); renderBmFilterDrawerContents();">#${escapeHtml(t)} (${c})</button>`;
+    });
+    tagBox.innerHTML = html;
+  }
+
+  if (auBox) {
+    const multi = getBookmarkMultiAuthorsList(bms);
+    let html = `<button type="button" class="ridi-chip ${bmActiveAuthorFilter === 'all' ? 'active' : ''}" onclick="selectBookmarkAuthorFilter('all'); renderBmFilterDrawerContents();">전체</button>`;
+    multi.forEach(({ name, count }) => {
+      const safe = escapeHtml(name).replace(/'/g, "\\'");
+      html += `<button type="button" class="ridi-chip ${bmActiveAuthorFilter === name ? 'active' : ''}" onclick="selectBookmarkAuthorFilter('${safe}'); renderBmFilterDrawerContents();">${escapeHtml(name)} (${count})</button>`;
+    });
+    auBox.innerHTML = html;
+  }
+}
+
+const _v208OrigRenderBmAuthorBar = typeof renderBookmarkAuthorFilterBar === 'function' ? renderBookmarkAuthorFilterBar : null;
+if (_v208OrigRenderBmAuthorBar) {
+  renderBookmarkAuthorFilterBar = function(bookmarks) {
+    const res = _v208OrigRenderBmAuthorBar.call(this, bookmarks);
+    const bar = document.getElementById('bmAuthorFilterBar');
+    const expBtn = document.getElementById('bmAuthorExpandBtn');
+    if (bar && expBtn) {
+      const cnt = bar.querySelectorAll('.bm-tag-filter-chip').length;
+      const show = cnt >= 4 || bar.scrollWidth > bar.clientWidth + 4;
+      expBtn.classList.toggle('hidden', !show);
+    }
+    updateBmFilterCountBadge();
+    const drawer = document.getElementById('bmFilterDrawer');
+    if (drawer && !drawer.classList.contains('hidden')) renderBmFilterDrawerContents();
+    return res;
+  };
 }

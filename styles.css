@@ -6218,3 +6218,58 @@ textarea:focus-visible {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+
+/* =========================================================
+ * v208: 브랜드 로고 상단 1칸 이동 · 필터 드로어 잘림 해결 · 북마크 필터 규격 통일 · 모달 폭 보호
+ * ========================================================= */
+.tab-brand-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 2px 0 0 0;
+  margin-bottom: -4px;
+}
+.tab-brand-top-row .tab-brand-inline {
+  min-height: 28px !important;
+  padding: 2px 2px !important;
+}
+
+/* 필터 드로어 하단 잘림 제거 (전체 내용 자연스럽게 표시) */
+.mylib-filter-drawer {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* 북마크 태그 · 저자별 필터 행 동일 규격 통일 */
+.bm-unified-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 4px;
+}
+.bm-filter-row-label {
+  width: 42px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sec-text);
+  white-space: nowrap;
+}
+.bm-unified-filter-row .bm-tag-filter-bar {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 모달 박스 모바일 좌우 잘림 원천 차단 */
+.memo-modal-box {
+  width: min(100%, 480px) !important;
+  max-width: calc(100vw - 24px) !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+.memo-modal-box .quick-tag-picks {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+}

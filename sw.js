@@ -1,4 +1,4 @@
-const CACHE_NAME = 'allbooks-cache-v197';
+const CACHE_NAME = 'allbooks-cache-v200';
 const CORE_URLS = [
   './all_books.html',
   './styles.css',
@@ -72,7 +72,7 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(async () => {
-          const exact = await caches.match(event.request);
+          const exact = await caches.match(event.request, { ignoreSearch: true });
           if (exact) return exact;
           if (requestUrl.pathname.endsWith('/')) {
             const fallbackHtml = await caches.match('./all_books.html');
@@ -88,7 +88,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    caches.match(event.request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
       return fetch(event.request, { cache: 'no-cache' })
         .then(response => {

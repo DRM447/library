@@ -1,42 +1,55 @@
 /**
- * All Books 통합 Google Apps Script (Code.gs)
+ * All Books 통합 Google Apps Script (Code.gs · v200)
  *
- * [시트 1: 전체_도서_리스트 — 22개 열 정렬 구성]
- *  - 기본 서지 (A~I): A:책 제목, B:저자, C:저자 외, D:출판사, E:출간연도, F:ISBN, G:분류, H:시리즈, I:시리즈 넘버(숫자만)
- *  - 소장/대여 (J~M): J:소장/대여, K:e-book, L:소장처/대여처, M:반납예정일
- *  - 독서 기록 (N~T): N:독서 상태, O:평점, P:시작일, Q:완독일, R:태그, S:한줄평, T:메모
- *  - 자동 메타 (U~V): U:표지URL, V:줄거리
+ * [시트 1: 전체_도서_리스트 — 통합 23열 구조 (내 서재 + 북마크)]
+ *  - 기본 서지 (A~I): A:책 제목, B:저자, C:저자 외, D:출판사, E:출간연도, F:ISBN, G:분류, H:시리즈, I:시리즈 넘버
+ *  - 보관·상태 (J~Q): J:소장 상태(북마크/소장/대여 중/반납/판매), K:eBook, L:소장·대여처, M:반납예정일, N:독서 상태, O:평점, P:시작일, Q:완독일
+ *  - 분류·기록 (R~U): R:주제, S:태그, T:한줄평, U:메모
+ *  - 미디어·상세 (V~W): V:표지URL, W:줄거리
  *
- * [시트 2: 북마크] (A:isbn, B:title, C:cover, D:keyword, E:memo, F:author, G:pubYear, H:tags, I:description)
- * [시트 3: 앱_동기화] (A:key, B:value, C:updatedAt)
- *
+ * [시트 2: 앱_동기화] (A:key, B:value, C:updatedAt)
  */
 
 const COVER_FOLDER_NAME = 'AllBooks_Covers';
 const LIBRARY_SHEET_NAME = '전체_도서_리스트';
-const BOOKMARK_SHEET_NAME = '북마크';
+const LEGACY_BOOKMARK_SHEET_NAME = '북마크';
 const SYNC_SHEET_NAME = '앱_동기화';
 
 const LIBRARY_HEADERS = [
   '책 제목', '저자', '저자 외', '출판사', '출간연도', 'ISBN', '분류', '시리즈', '시리즈 넘버',
-  '소장/대여', 'e-book', '소장처/대여처', '반납예정일',
-  '독서 상태', '평점', '시작일', '완독일', '태그', '한줄평', '메모',
+  '소장 상태', 'eBook', '소장·대여처', '반납예정일',
+  '독서 상태', '평점', '시작일', '완독일',
+  '주제', '태그', '한줄평', '메모',
   '표지URL', '줄거리'
 ];
-const BOOKMARK_HEADERS = ['isbn', 'title', 'cover', 'keyword', 'memo', 'author', 'pubYear', 'tags', 'description'];
 
-function ensureBookmarkHeaders_(sheet) {
-  const headerRange = sheet.getRange(1, 1, 1, BOOKMARK_HEADERS.length);
-  const current = headerRange.getValues()[0];
-  let changed = false;
-  for (let i = 0; i < BOOKMARK_HEADERS.length; i++) {
-    if (!String(current[i] || '').trim()) {
-      current[i] = BOOKMARK_HEADERS[i];
-      changed = true;
-    }
-  }
-  if (changed) headerRange.setValues([current]);
-}
+const COL = Object.freeze({
+  title: LIBRARY_HEADERS.indexOf('책 제목'),
+  author: LIBRARY_HEADERS.indexOf('저자'),
+  translator: LIBRARY_HEADERS.indexOf('저자 외'),
+  publisher: LIBRARY_HEADERS.indexOf('출판사'),
+  pubYear: LIBRARY_HEADERS.indexOf('출간연도'),
+  isbn: LIBRARY_HEADERS.indexOf('ISBN'),
+  kdc: LIBRARY_HEADERS.indexOf('분류'),
+  series: LIBRARY_HEADERS.indexOf('시리즈'),
+  vol: LIBRARY_HEADERS.indexOf('시리즈 넘버'),
+  ownership: LIBRARY_HEADERS.indexOf('소장 상태'),
+  ebook: LIBRARY_HEADERS.indexOf('eBook'),
+  source: LIBRARY_HEADERS.indexOf('소장·대여처'),
+  dueDate: LIBRARY_HEADERS.indexOf('반납예정일'),
+  status: LIBRARY_HEADERS.indexOf('독서 상태'),
+  rating: LIBRARY_HEADERS.indexOf('평점'),
+  startDate: LIBRARY_HEADERS.indexOf('시작일'),
+  finishDate: LIBRARY_HEADERS.indexOf('완독일'),
+  subject: LIBRARY_HEADERS.indexOf('주제'),
+  tags: LIBRARY_HEADERS.indexOf('태그'),
+  review: LIBRARY_HEADERS.indexOf('한줄평'),
+  memo: LIBRARY_HEADERS.indexOf('메모'),
+  cover: LIBRARY_HEADERS.indexOf('표지URL'),
+  description: LIBRARY_HEADERS.indexOf('줄거리')
+});
+
+const BOOKMARK_STATUS_VALUE = '북마크';
 const SYNC_HEADERS = ['key', 'value', 'updatedAt'];
 
 function getSecret_(key) {
@@ -173,30 +186,37 @@ function parseEbookFlag(rawVal, tags, series, memo, title) {
   return legacy.includes('전자책') || legacy.includes('ebook') || legacy.includes('e-book');
 }
 
+function isBookmarkStatusVal_(raw) {
+  const low = String(raw || '').trim().toLowerCase();
+  return low === '북마크' || low === 'bookmark';
+}
+
 function rowArrayToBookObject_(r, rowNum) {
-  const title = String(r[0] || '').trim();
-  const author = String(r[1] || '').trim();
-  const translator = String(r[2] || '').trim();
-  const publisher = String(r[3] || '').trim();
-  const pubYear = String(r[4] || '').trim();
-  const isbn = String(r[5] || '').replace(/[\r\n\s]+/g, '').trim();
-  const kdc = String(r[6] || '').trim();
-  const series = String(r[7] || '').trim();
-  const vol = sanitizeSeriesNumber_(r[8]);
+  const title = String(r[COL.title] || '').trim();
+  const author = String(r[COL.author] || '').trim();
+  const translator = String(r[COL.translator] || '').trim();
+  const publisher = String(r[COL.publisher] || '').trim();
+  const pubYear = String(r[COL.pubYear] || '').trim();
+  const isbn = String(r[COL.isbn] || '').replace(/[\r\n\s]+/g, '').trim();
+  const kdc = String(r[COL.kdc] || '').trim();
+  const series = String(r[COL.series] || '').trim();
+  const vol = sanitizeSeriesNumber_(r[COL.vol]);
 
-  const ownRaw = String(r[9] || '').trim();
+  const ownRaw = String(r[COL.ownership] || '').trim();
   const ownLow = ownRaw.toLowerCase();
-  const isSold = ownLow === '판매' || ownLow === 'sold';
-  const isReturned = ownLow === '반납' || ownLow === 'returned';
-  const isBorrowed = !!ownLow && !['n', 'false', '0', '소장', '아니오', '판매', 'sold', '반납', 'returned'].includes(ownLow);
+  const isBookmark = isBookmarkStatusVal_(ownRaw);
+  const isSold = !isBookmark && (ownLow === '판매' || ownLow === 'sold');
+  const isReturned = !isBookmark && (ownLow === '반납' || ownLow === 'returned');
+  const isBorrowed = !isBookmark && !!ownLow && !['n', 'false', '0', '소장', '아니오', '판매', 'sold', '반납', 'returned'].includes(ownLow);
 
-  const tags = String(r[17] || '').trim();
-  const memo = String(r[19] || '').trim();
-  const isEbook = parseEbookFlag(r[10], tags, series, memo, title);
+  const subject = String(r[COL.subject] || '').trim();
+  const tags = String(r[COL.tags] || '').trim();
+  const memo = String(r[COL.memo] || '').trim();
+  const isEbook = parseEbookFlag(r[COL.ebook], tags, series, memo, title);
 
-  const srcCol = String(r[11] || '').trim();
+  const srcCol = String(r[COL.source] || '').trim();
   const source = srcCol || (
-    (!ownRaw || ['y', 'true', '대여', '대여중', '1', 'n', 'false', '0', '소장', '아니오', '판매', 'sold', '반납', 'returned'].includes(ownLow))
+    (!ownRaw || ['y', 'true', '대여', '대여중', '대여 중', '1', 'n', 'false', '0', '소장', '아니오', '판매', 'sold', '반납', 'returned', '북마크', 'bookmark'].includes(ownLow))
       ? ''
       : ownRaw
   );
@@ -212,58 +232,78 @@ function rowArrayToBookObject_(r, rowNum) {
     kdc: kdc,
     series: series,
     vol: vol,
+    isBookmark: isBookmark,
     isSold: isSold,
     isReturned: isReturned,
     isBorrowed: isBorrowed,
     isEbook: isEbook,
     source: source,
-    dueDate: formatDateCell(r[12]),
-    status: String(r[13] || '').trim(),
-    rating: String(r[14] || '').trim(),
-    startDate: formatDateCell(r[15]),
-    finishDate: formatDateCell(r[16]),
+    dueDate: formatDateCell(r[COL.dueDate]),
+    status: String(r[COL.status] || '').trim(),
+    rating: String(r[COL.rating] || '').trim(),
+    startDate: formatDateCell(r[COL.startDate]),
+    finishDate: formatDateCell(r[COL.finishDate]),
+    subject: subject,
     tags: tags,
-    review: String(r[18] || '').trim(),
+    review: String(r[COL.review] || '').trim(),
     memo: memo,
-    cover: String(r[20] || '').trim(),
-    description: String(r[21] || '').trim()
+    cover: String(r[COL.cover] || '').trim(),
+    description: String(r[COL.description] || '').trim()
+  };
+}
+
+function rowObjectToBookmarkItem_(obj) {
+  return {
+    row: obj.row,
+    isbn: obj.isbn,
+    title: obj.title,
+    cover: obj.cover,
+    memo: obj.memo,
+    author: obj.author,
+    pubYear: obj.pubYear,
+    subject: obj.subject || '',
+    tags: obj.tags || '',
+    description: obj.description || ''
   };
 }
 
 function normalizeSourceNameServer_(raw) {
   const compact = String(raw || '').replace(/\s+/g, '').trim();
   if (!compact) return '';
-  if (/^알라딘e-?book$/i.test(compact)) return '알라딘e-book';
-  if (/^교보e-?book$/i.test(compact)) return '교보e-book';
+  if (/^알라딘e-?book$/i.test(compact)) return '알라딘eBook';
+  if (/^교보e-?book$/i.test(compact)) return '교보eBook';
   if (compact === '마포아현분관') return '마포평생아현분관';
   return compact;
 }
 
 function buildLibraryRowArray(book) {
-  return [
-    String(book.title || '').trim(),
-    String(book.author || '').trim(),
-    String(book.translator || '').trim(),
-    String(book.publisher || '').trim(),
-    String(book.pubYear || '').trim(),
-    String(book.isbn || '').trim(),
-    String(book.kdc || '').trim(),
-    String(book.series || book.note || '').trim(),
-    sanitizeSeriesNumber_(book.vol),
-    book.isSold ? '판매' : (book.isReturned ? '반납' : (book.isBorrowed ? '대여중' : '')),
-    book.isEbook ? 'Y' : '',
-    normalizeSourceNameServer_(book.source || book.borrowSource || ''),
-    String(book.dueDate || '').trim(),
-    String(book.status || '').trim(),
-    String(book.rating || '').trim(),
-    String(book.startDate || '').trim(),
-    String(book.finishDate || '').trim(),
-    String(book.tags || '').trim(),
-    String(book.review || '').trim(),
-    String(book.memo || '').trim(),
-    String(book.cover || '').trim(),
-    String(book.description || '').trim()
-  ];
+  const row = new Array(LIBRARY_HEADERS.length).fill('');
+  row[COL.title] = String(book.title || '').trim();
+  row[COL.author] = String(book.author || '').trim();
+  row[COL.translator] = String(book.translator || '').trim();
+  row[COL.publisher] = String(book.publisher || '').trim();
+  row[COL.pubYear] = String(book.pubYear || '').trim();
+  row[COL.isbn] = String(book.isbn || '').trim();
+  row[COL.kdc] = String(book.kdc || '').trim();
+  row[COL.series] = String(book.series || book.note || '').trim();
+  row[COL.vol] = sanitizeSeriesNumber_(book.vol);
+  row[COL.ownership] = book.isBookmark
+    ? BOOKMARK_STATUS_VALUE
+    : (book.isSold ? '판매' : (book.isReturned ? '반납' : (book.isBorrowed ? '대여 중' : '소장')));
+  row[COL.ebook] = book.isEbook ? 'Y' : '';
+  row[COL.source] = normalizeSourceNameServer_(book.source || book.borrowSource || '');
+  row[COL.dueDate] = String(book.dueDate || '').trim();
+  row[COL.status] = String(book.status || '').trim();
+  row[COL.rating] = String(book.rating || '').trim();
+  row[COL.startDate] = String(book.startDate || '').trim();
+  row[COL.finishDate] = String(book.finishDate || '').trim();
+  row[COL.subject] = String(book.subject || '').trim();
+  row[COL.tags] = String(book.tags || '').trim();
+  row[COL.review] = String(book.review || '').trim();
+  row[COL.memo] = String(book.memo || '').trim();
+  row[COL.cover] = String(book.cover || '').trim();
+  row[COL.description] = String(book.description || '').trim().slice(0, 4500);
+  return row;
 }
 
 function readSingleLibraryBook_(sheet, rowNum) {
@@ -271,47 +311,31 @@ function readSingleLibraryBook_(sheet, rowNum) {
   return rowArrayToBookObject_(r, rowNum);
 }
 
-function readLibraryBooks(ss) {
+function readAllUnifiedRows_(ss) {
   const sheet = getOrCreateSheet(ss, LIBRARY_SHEET_NAME, LIBRARY_HEADERS);
   ensureLibraryHeaders(sheet);
   const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return [];
+  if (lastRow < 2) return { books: [], bookmarks: [] };
 
   const values = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length).getValues();
   const books = [];
-  for (let i = 0; i < values.length; i++) {
-    const r = values[i];
-    if (!String(r[0] || '').trim() && !String(r[5] || '').trim()) continue;
-    books.push(rowArrayToBookObject_(r, i + 2));
-  }
-  return books;
-}
-
-function readBookmarks(ss) {
-  const sheet = getOrCreateSheet(ss, BOOKMARK_SHEET_NAME, BOOKMARK_HEADERS);
-  ensureBookmarkHeaders_(sheet);
-  const lastRow = sheet.getLastRow();
-  if (lastRow < 2) return [];
-
-  const values = sheet.getRange(2, 1, lastRow - 1, BOOKMARK_HEADERS.length).getValues();
   const bookmarks = [];
   for (let i = 0; i < values.length; i++) {
     const r = values[i];
-    const isbn = String(r[0] || '').trim();
-    if (!isbn) continue;
-    bookmarks.push({
-      isbn: isbn,
-      title: String(r[1] || '').trim(),
-      cover: String(r[2] || '').trim(),
-      keyword: String(r[3] || '').trim(),
-      memo: String(r[4] || '').trim(),
-      author: String(r[5] || '').trim(),
-      pubYear: String(r[6] || '').trim(),
-      tags: String(r[7] || '').trim(),
-      description: String(r[8] || '').trim()
-    });
+    if (!String(r[COL.title] || '').trim() && !String(r[COL.isbn] || '').trim()) continue;
+    const obj = rowArrayToBookObject_(r, i + 2);
+    if (obj.isBookmark) bookmarks.push(rowObjectToBookmarkItem_(obj));
+    else books.push(obj);
   }
-  return bookmarks;
+  return { books: books, bookmarks: bookmarks };
+}
+
+function readLibraryBooks(ss) {
+  return readAllUnifiedRows_(ss).books;
+}
+
+function readBookmarks(ss) {
+  return readAllUnifiedRows_(ss).bookmarks;
 }
 
 function readSyncState(ss) {
@@ -417,7 +441,7 @@ function findLibraryRow(sheet, rowHint, origTitle, origAuthor, origIsbn, origIsE
   if (lastRow < 2) return -1;
 
   if (rowHint && rowHint >= 2 && rowHint <= lastRow) {
-    const checkTitle = String(sheet.getRange(rowHint, 1).getValue() || '').trim();
+    const checkTitle = String(sheet.getRange(rowHint, COL.title + 1).getValue() || '').trim();
     if (!origTitle || checkTitle === String(origTitle).trim()) return rowHint;
   }
 
@@ -431,14 +455,15 @@ function findLibraryRow(sheet, rowHint, origTitle, origAuthor, origIsbn, origIsE
   let bestScore = -1;
   for (let i = 0; i < values.length; i++) {
     const r = values[i];
-    if (String(r[0] || '').trim() !== targetTitle) continue;
-    if (targetAuthor && String(r[1] || '').trim() !== targetAuthor) continue;
+    if (isBookmarkStatusVal_(r[COL.ownership])) continue;
+    if (String(r[COL.title] || '').trim() !== targetTitle) continue;
+    if (targetAuthor && String(r[COL.author] || '').trim() !== targetAuthor) continue;
 
     let score = 1;
-    const rowIsbn = normalizeIsbnServer_(r[5]);
+    const rowIsbn = normalizeIsbnServer_(r[COL.isbn]);
     if (targetIsbn && rowIsbn && rowIsbn === targetIsbn) score += 4;
     if (hasEbookHint) {
-      const rowEbook = parseEbookFlag(r[10], r[17], r[7], r[19], r[0]);
+      const rowEbook = parseEbookFlag(r[COL.ebook], r[COL.tags], r[COL.series], r[COL.memo], r[COL.title]);
       if (rowEbook === origIsEbook) score += 2;
     }
     if (score > bestScore) {
@@ -447,6 +472,34 @@ function findLibraryRow(sheet, rowHint, origTitle, origAuthor, origIsbn, origIsE
     }
   }
   return bestRow;
+}
+
+function findMatchingBookmarkRows_(sheet, isbn, title, author) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const targetIsbn = normalizeIsbnServer_(isbn);
+  const targetTitleNorm = normalizeTitleForDup(title);
+  const values = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length).getValues();
+  const matched = [];
+  for (let i = 0; i < values.length; i++) {
+    const r = values[i];
+    if (!isBookmarkStatusVal_(r[COL.ownership])) continue;
+    const rowIsbn = normalizeIsbnServer_(r[COL.isbn]);
+    const rowTitleNorm = normalizeTitleForDup(r[COL.title]);
+    const isbnHit = !!(targetIsbn && rowIsbn && rowIsbn === targetIsbn);
+    const titleHit = !!(targetTitleNorm && rowTitleNorm && rowTitleNorm === targetTitleNorm &&
+      (!author || !r[COL.author] || hasAuthorOverlapServer_(author, r[COL.author])));
+    if (isbnHit || titleHit) matched.push({ rowNum: i + 2, vals: r });
+  }
+  return matched;
+}
+
+function removeMatchingBookmarksFromUnified_(sheet, isbn, title, author) {
+  const matches = findMatchingBookmarkRows_(sheet, isbn, title, author);
+  for (let i = matches.length - 1; i >= 0; i--) {
+    sheet.deleteRow(matches[i].rowNum);
+  }
+  return matches.length;
 }
 
 function syncSiblingBooksFields_(sheet, excludeRow, book, siblingRowsHint) {
@@ -461,7 +514,6 @@ function syncSiblingBooksFields_(sheet, excludeRow, book, siblingRowsHint) {
   const memoVal = String(book.memo || '').trim();
   const updatedBooks = [];
 
-  // 클라이언트가 전달한 형제 도서 행 번호 힌트가 있으면 시트 전체 풀스캔 없이 해당 행만 조회·갱신
   if (Array.isArray(siblingRowsHint) && siblingRowsHint.length > 0) {
     const seen = {};
     for (let k = 0; k < siblingRowsHint.length; k++) {
@@ -470,19 +522,20 @@ function syncSiblingBooksFields_(sheet, excludeRow, book, siblingRowsHint) {
       seen[rowNum] = true;
       const rowRange = sheet.getRange(rowNum, 1, 1, LIBRARY_HEADERS.length);
       const r = rowRange.getValues()[0];
-      const rowTitle = String(r[0] || '').trim();
+      if (isBookmarkStatusVal_(r[COL.ownership])) continue;
+      const rowTitle = String(r[COL.title] || '').trim();
       if (!rowTitle || normalizeTitleForDup(rowTitle) !== normTitle) continue;
-      const rowAuthor = String(r[1] || '').trim();
+      const rowAuthor = String(r[COL.author] || '').trim();
       if (authorStr && rowAuthor && !hasAuthorOverlapServer_(authorStr, rowAuthor)) continue;
 
-      if (String(r[14] || '').trim() === ratingVal &&
-          String(r[18] || '').trim() === reviewVal &&
-          String(r[19] || '').trim() === memoVal) {
+      if (String(r[COL.rating] || '').trim() === ratingVal &&
+          String(r[COL.review] || '').trim() === reviewVal &&
+          String(r[COL.memo] || '').trim() === memoVal) {
         continue;
       }
-      r[14] = ratingVal;
-      r[18] = reviewVal;
-      r[19] = memoVal;
+      r[COL.rating] = ratingVal;
+      r[COL.review] = reviewVal;
+      r[COL.memo] = memoVal;
       rowRange.setValues([r]);
       updatedBooks.push(rowArrayToBookObject_(r, rowNum));
     }
@@ -494,19 +547,20 @@ function syncSiblingBooksFields_(sheet, excludeRow, book, siblingRowsHint) {
     const rowNum = i + 2;
     if (rowNum === excludeRow) continue;
     const r = values[i];
-    const rowTitle = String(r[0] || '').trim();
+    if (isBookmarkStatusVal_(r[COL.ownership])) continue;
+    const rowTitle = String(r[COL.title] || '').trim();
     if (!rowTitle || normalizeTitleForDup(rowTitle) !== normTitle) continue;
-    const rowAuthor = String(r[1] || '').trim();
+    const rowAuthor = String(r[COL.author] || '').trim();
     if (authorStr && rowAuthor && !hasAuthorOverlapServer_(authorStr, rowAuthor)) continue;
 
-    if (String(r[14] || '').trim() === ratingVal &&
-        String(r[18] || '').trim() === reviewVal &&
-        String(r[19] || '').trim() === memoVal) {
+    if (String(r[COL.rating] || '').trim() === ratingVal &&
+        String(r[COL.review] || '').trim() === reviewVal &&
+        String(r[COL.memo] || '').trim() === memoVal) {
       continue;
     }
-    r[14] = ratingVal;
-    r[18] = reviewVal;
-    r[19] = memoVal;
+    r[COL.rating] = ratingVal;
+    r[COL.review] = reviewVal;
+    r[COL.memo] = memoVal;
     sheet.getRange(rowNum, 1, 1, LIBRARY_HEADERS.length).setValues([r]);
     updatedBooks.push(rowArrayToBookObject_(r, rowNum));
   }
@@ -514,13 +568,16 @@ function syncSiblingBooksFields_(sheet, excludeRow, book, siblingRowsHint) {
 }
 
 function removeBookmarkByIsbn(ss, isbn) {
-  const sheet = getOrCreateSheet(ss, BOOKMARK_SHEET_NAME, BOOKMARK_HEADERS);
+  const sheet = getOrCreateSheet(ss, LIBRARY_SHEET_NAME, LIBRARY_HEADERS);
+  const target = normalizeIsbnServer_(isbn);
+  if (!target) return;
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return;
-  const target = String(isbn || '').trim();
-  const values = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-  for (let i = values.length - 1; i >= 0; i--) {
-    if (String(values[i][0] || '').trim() === target) sheet.deleteRow(i + 2);
+  const vals = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length).getValues();
+  for (let i = vals.length - 1; i >= 0; i--) {
+    if (isBookmarkStatusVal_(vals[i][COL.ownership]) && normalizeIsbnServer_(vals[i][COL.isbn]) === target) {
+      sheet.deleteRow(i + 2);
+    }
   }
 }
 
@@ -1228,10 +1285,11 @@ function doGet(e) {
   }
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const unified = readAllUnifiedRows_(ss);
   return jsonResponse({
     status: 'ok',
-    books: readLibraryBooks(ss),
-    bookmarks: readBookmarks(ss),
+    books: unified.books,
+    bookmarks: unified.bookmarks,
     syncState: readSyncState(ss)
   });
 }
@@ -1267,35 +1325,49 @@ function doPost(e) {
       return jsonResponse({ status: 'ok', syncState: writeSyncState(ss, payload.syncState || {}) });
     }
 
+    const sheet = getOrCreateSheet(ss, LIBRARY_SHEET_NAME, LIBRARY_HEADERS);
+    ensureLibraryHeaders(sheet);
+
     if (action === 'lib_patch_meta') {
-      const sheet = ss.getSheetByName(LIBRARY_SHEET_NAME);
-      ensureLibraryHeaders(sheet);
       const targetRow = findLibraryRow(sheet, payload.row, payload.origTitle, payload.origAuthor, payload.origIsbn, payload.origIsEbook);
-      if (targetRow === -1) return jsonResponse({ status: 'error', message: '보강할 도서 행을 찾지 못했습니다.' });
+      if (targetRow === -1) return jsonResponse({ status: 'error', message: '보강할 책 행을 찾지 못했습니다.' });
 
       const rowRange = sheet.getRange(targetRow, 1, 1, LIBRARY_HEADERS.length);
       const rowVals = rowRange.getValues()[0];
-      if (payload.translator) rowVals[2] = String(payload.translator).trim();
-      if (payload.pubYear) rowVals[4] = String(payload.pubYear).trim();
-      if (payload.kdc) rowVals[6] = String(payload.kdc).trim();
-      if (payload.vol) rowVals[8] = sanitizeSeriesNumber_(payload.vol);
-      if (payload.cover) rowVals[20] = String(payload.cover).trim();
-      if (payload.description) rowVals[21] = String(payload.description).trim();
+      if (payload.translator) rowVals[COL.translator] = String(payload.translator).trim();
+      if (payload.pubYear) rowVals[COL.pubYear] = String(payload.pubYear).trim();
+      if (payload.kdc) rowVals[COL.kdc] = String(payload.kdc).trim();
+      if (payload.vol) rowVals[COL.vol] = sanitizeSeriesNumber_(payload.vol);
+      if (payload.subject) rowVals[COL.subject] = String(payload.subject).trim();
+      if (payload.cover) rowVals[COL.cover] = String(payload.cover).trim();
+      if (payload.description) rowVals[COL.description] = String(payload.description).trim().slice(0, 4500);
       rowRange.setValues([rowVals]);
 
       return jsonResponse({ status: 'ok', updatedBook: rowArrayToBookObject_(rowVals, targetRow) });
     }
 
     if (action === 'lib_add' || action === 'moveBookmarkToLibrary') {
-      const sheet = getOrCreateSheet(ss, LIBRARY_SHEET_NAME, LIBRARY_HEADERS);
-      ensureLibraryHeaders(sheet);
-      const book = payload.book || {};
+      const book = Object.assign({}, payload.book || {}, { isBookmark: false });
       const normNew = normalizeTitleForDup(book.title);
 
       if (!payload.force && normNew) {
         const existing = readLibraryBooks(ss);
         if (existing.some(b => normalizeTitleForDup(b.title) === normNew)) {
-          return jsonResponse({ status: 'duplicate', message: '비슷한 제목의 도서가 이미 존재합니다.' });
+          return jsonResponse({ status: 'duplicate', message: '비슷한 제목의 책이 이미 존재합니다.' });
+        }
+      }
+
+      // 북마크에 동일 책이 있으면 자동 해제하며 기존 주제/태그/메모/표지 이어받기
+      const bmMatches = findMatchingBookmarkRows_(sheet, book.isbn || payload.isbn, book.title, book.author);
+      if (bmMatches.length > 0) {
+        const firstBm = rowArrayToBookObject_(bmMatches[0].vals, bmMatches[0].rowNum);
+        if (!book.subject && firstBm.subject) book.subject = firstBm.subject;
+        if (!book.tags && firstBm.tags) book.tags = firstBm.tags;
+        if (!book.memo && firstBm.memo) book.memo = firstBm.memo;
+        if (!book.cover && firstBm.cover) book.cover = firstBm.cover;
+        if (!book.description && firstBm.description) book.description = firstBm.description;
+        for (let i = bmMatches.length - 1; i >= 0; i--) {
+          sheet.deleteRow(bmMatches[i].rowNum);
         }
       }
 
@@ -1309,26 +1381,25 @@ function doPost(e) {
       const syncedSiblings = payload.syncSiblings
         ? syncSiblingBooksFields_(sheet, nextRow, book, payload.siblingRows)
         : [];
-      if (action === 'moveBookmarkToLibrary' && payload.removeBookmark && payload.isbn) {
-        removeBookmarkByIsbn(ss, payload.isbn);
-      }
 
-      const resObj = { status: 'ok', addedBook: addedBook, updatedBooks: syncedSiblings };
-      if (action === 'moveBookmarkToLibrary') resObj.bookmarks = readBookmarks(ss);
-      return jsonResponse(resObj);
+      return jsonResponse({
+        status: 'ok',
+        addedBook: addedBook,
+        updatedBooks: syncedSiblings,
+        bookmarks: readBookmarks(ss),
+        autoRemovedBookmarks: bmMatches.length
+      });
     }
 
     if (action === 'lib_update') {
-      const sheet = ss.getSheetByName(LIBRARY_SHEET_NAME);
-      if (!sheet) return jsonResponse({ status: 'error', message: '내 서재 시트를 찾지 못했습니다.' });
       const targetRow = findLibraryRow(sheet, payload.row, payload.origTitle, payload.origAuthor, payload.origIsbn, payload.origIsEbook);
-      if (targetRow === -1) return jsonResponse({ status: 'error', message: '수정할 도서 행을 찾지 못했습니다.' });
+      if (targetRow === -1) return jsonResponse({ status: 'error', message: '수정할 책 행을 찾지 못했습니다.' });
 
-      const book = payload.book || {};
+      const book = Object.assign({}, payload.book || {}, { isBookmark: false });
       const rowArr = buildLibraryRowArray(book);
       const range = sheet.getRange(targetRow, 1, 1, LIBRARY_HEADERS.length);
       if (normalizeIsbnServer_(payload.origIsbn) !== normalizeIsbnServer_(book.isbn)) {
-        sheet.getRange(targetRow, 6).setNumberFormat('@');
+        sheet.getRange(targetRow, COL.isbn + 1).setNumberFormat('@');
       }
       range.setValues([rowArr]);
 
@@ -1336,68 +1407,114 @@ function doPost(e) {
       const syncedSiblings = payload.syncSiblings
         ? syncSiblingBooksFields_(sheet, targetRow, book, payload.siblingRows)
         : [];
-      return jsonResponse({ status: 'ok', updatedBook: updatedBook, updatedBooks: syncedSiblings });
+      const removedBm = removeMatchingBookmarksFromUnified_(sheet, book.isbn, book.title, book.author);
+      const resObj = { status: 'ok', updatedBook: updatedBook, updatedBooks: syncedSiblings };
+      if (removedBm > 0) resObj.bookmarks = readBookmarks(ss);
+      return jsonResponse(resObj);
     }
 
     if (action === 'lib_delete') {
-      const sheet = ss.getSheetByName(LIBRARY_SHEET_NAME);
       const targetRow = findLibraryRow(sheet, payload.row, payload.origTitle, payload.origAuthor, payload.origIsbn, payload.origIsEbook);
-      if (targetRow === -1) return jsonResponse({ status: 'error', message: '삭제할 도서 행을 찾지 못했습니다.' });
+      if (targetRow === -1) return jsonResponse({ status: 'error', message: '삭제할 책 행을 찾지 못했습니다.' });
       sheet.deleteRow(targetRow);
       return jsonResponse({ status: 'ok', deletedRow: targetRow });
     }
 
-    const bmSheet = getOrCreateSheet(ss, BOOKMARK_SHEET_NAME, BOOKMARK_HEADERS);
-    ensureBookmarkHeaders_(bmSheet);
-    const BM_COLS = BOOKMARK_HEADERS.length;
+    // === 통합 시트 북마크 액션 (소장 상태 = '북마크') ===
     if (action === 'add') {
       const b = payload.book || {};
+      const owned = readLibraryBooks(ss);
+      const normIsbn = normalizeIsbnServer_(b.isbn);
+      const normTitle = normalizeTitleForDup(b.title);
+      const alreadyOwned = owned.some(ob =>
+        (normIsbn && normalizeIsbnServer_(ob.isbn) === normIsbn) ||
+        (normTitle && normalizeTitleForDup(ob.title) === normTitle && (!b.author || !ob.author || hasAuthorOverlapServer_(b.author, ob.author)))
+      );
+      if (alreadyOwned) {
+        return jsonResponse({ status: 'already_owned', message: '이미 내 서재에 있는 책입니다.', bookmarks: readBookmarks(ss) });
+      }
       removeBookmarkByIsbn(ss, b.isbn);
-      const nextRow = bmSheet.getLastRow() + 1;
-      bmSheet.getRange(nextRow, 1).setNumberFormat('@');
-      bmSheet.getRange(nextRow, 1, 1, BM_COLS).setValues([[
-        String(b.isbn || '').trim(), String(b.title || '').trim(), String(b.cover || '').trim(),
-        String(b.keyword || '').trim(), String(b.memo || '').trim(), String(b.author || '').trim(),
-        String(b.pubYear || '').trim(), String(b.tags || '').trim(), String(b.description || '').trim().slice(0, 4500)
-      ]]);
+      const nextRow = sheet.getLastRow() + 1;
+      const rowArr = buildLibraryRowArray(Object.assign({}, b, { isBookmark: true }));
+      const range = sheet.getRange(nextRow, 1, 1, LIBRARY_HEADERS.length);
+      range.setNumberFormat('@');
+      range.setValues([rowArr]);
       return jsonResponse({ status: 'ok', bookmarks: readBookmarks(ss) });
     }
 
     if (action === 'updateMemo') {
-      const lastRow = bmSheet.getLastRow();
-      const target = String(payload.isbn || '').trim();
-      if (lastRow >= 2) {
-        const vals = bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).getValues();
+      const lastRow = sheet.getLastRow();
+      const target = normalizeIsbnServer_(payload.isbn);
+      if (lastRow >= 2 && target) {
+        const vals = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length).getValues();
         for (let i = 0; i < vals.length; i++) {
-          if (String(vals[i][0] || '').trim() === target) {
-            bmSheet.getRange(i + 2, 5).setValue(String(payload.memo || ''));
-            if (payload.author) bmSheet.getRange(i + 2, 6).setValue(String(payload.author));
-            if (payload.pubYear) bmSheet.getRange(i + 2, 7).setValue(String(payload.pubYear));
-            if (payload.tags !== undefined) bmSheet.getRange(i + 2, 8).setValue(String(payload.tags || '').trim());
-            if (payload.description) bmSheet.getRange(i + 2, 9).setValue(String(payload.description || '').trim().slice(0, 4500));
+          if (isBookmarkStatusVal_(vals[i][COL.ownership]) && normalizeIsbnServer_(vals[i][COL.isbn]) === target) {
+            if (payload.memo !== undefined) vals[i][COL.memo] = String(payload.memo || '');
+            if (payload.author) vals[i][COL.author] = String(payload.author);
+            if (payload.pubYear) vals[i][COL.pubYear] = String(payload.pubYear);
+            if (payload.subject !== undefined) vals[i][COL.subject] = String(payload.subject || '').trim();
+            if (payload.tags !== undefined) vals[i][COL.tags] = String(payload.tags || '').trim();
+            if (payload.description) vals[i][COL.description] = String(payload.description || '').trim().slice(0, 4500);
+            sheet.getRange(i + 2, 1, 1, LIBRARY_HEADERS.length).setValues([vals[i]]);
           }
         }
       }
       return jsonResponse({ status: 'ok', bookmarks: readBookmarks(ss) });
     }
 
+    if (action === 'batchUpdateBookmarks') {
+      const isbnSet = {};
+      (Array.isArray(payload.isbns) ? payload.isbns : []).forEach(id => {
+        const s = normalizeIsbnServer_(id);
+        if (s) isbnSet[s] = true;
+      });
+      const lastRow = sheet.getLastRow();
+      if (lastRow >= 2 && Object.keys(isbnSet).length > 0) {
+        const range = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length);
+        const vals = range.getValues();
+        let changed = false;
+        const addSubject = String(payload.subject || '').trim();
+        const addTags = String(payload.tags || '').trim();
+        for (let i = 0; i < vals.length; i++) {
+          if (!isBookmarkStatusVal_(vals[i][COL.ownership])) continue;
+          if (!isbnSet[normalizeIsbnServer_(vals[i][COL.isbn])]) continue;
+          if (addSubject) {
+            const curS = String(vals[i][COL.subject] || '').split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
+            addSubject.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean).forEach(s => { if (curS.indexOf(s) === -1) curS.push(s); });
+            vals[i][COL.subject] = curS.join(', ');
+            changed = true;
+          }
+          if (addTags) {
+            const curT = String(vals[i][COL.tags] || '').split(/[,，\n#]+/).map(s => s.trim()).filter(Boolean);
+            addTags.split(/[,，\n#\s]+/).map(s => s.trim()).filter(Boolean).forEach(s => { if (curT.indexOf(s) === -1) curT.push(s); });
+            vals[i][COL.tags] = curT.join(', ');
+            changed = true;
+          }
+        }
+        if (changed) range.setValues(vals);
+      }
+      return jsonResponse({ status: 'ok', bookmarks: readBookmarks(ss) });
+    }
+
     if (action === 'updateMeta') {
       const items = Array.isArray(payload.items) ? payload.items : [];
-      const lastRow = bmSheet.getLastRow();
+      const lastRow = sheet.getLastRow();
       if (lastRow >= 2 && items.length > 0) {
         const map = {};
-        items.forEach(it => { map[String(it.isbn || '').trim()] = it; });
-        const range = bmSheet.getRange(2, 1, lastRow - 1, BM_COLS);
+        items.forEach(it => { const k = normalizeIsbnServer_(it.isbn); if (k) map[k] = it; });
+        const range = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length);
         const vals = range.getValues();
         let changed = false;
         for (let i = 0; i < vals.length; i++) {
-          const hit = map[String(vals[i][0] || '').trim()];
+          if (!isBookmarkStatusVal_(vals[i][COL.ownership])) continue;
+          const hit = map[normalizeIsbnServer_(vals[i][COL.isbn])];
           if (hit) {
-            if (hit.cover) { vals[i][2] = String(hit.cover); changed = true; }
-            if (hit.author) { vals[i][5] = String(hit.author); changed = true; }
-            if (hit.pubYear) { vals[i][6] = String(hit.pubYear); changed = true; }
-            if (hit.tags !== undefined && String(hit.tags || '').trim()) { vals[i][7] = String(hit.tags).trim(); changed = true; }
-            if (hit.description && String(hit.description).trim()) { vals[i][8] = String(hit.description).trim().slice(0, 4500); changed = true; }
+            if (hit.cover) { vals[i][COL.cover] = String(hit.cover); changed = true; }
+            if (hit.author) { vals[i][COL.author] = String(hit.author); changed = true; }
+            if (hit.pubYear) { vals[i][COL.pubYear] = String(hit.pubYear); changed = true; }
+            if (hit.subject !== undefined && String(hit.subject || '').trim()) { vals[i][COL.subject] = String(hit.subject).trim(); changed = true; }
+            if (hit.tags !== undefined && String(hit.tags || '').trim()) { vals[i][COL.tags] = String(hit.tags).trim(); changed = true; }
+            if (hit.description && String(hit.description).trim()) { vals[i][COL.description] = String(hit.description).trim().slice(0, 4500); changed = true; }
           }
         }
         if (changed) range.setValues(vals);
@@ -1413,19 +1530,15 @@ function doPost(e) {
     if (action === 'removeMany') {
       const isbnSet = {};
       (Array.isArray(payload.isbns) ? payload.isbns : []).forEach(id => {
-        const s = String(id || '').trim();
+        const s = normalizeIsbnServer_(id);
         if (s) isbnSet[s] = true;
       });
-      const lastRow = bmSheet.getLastRow();
+      const lastRow = sheet.getLastRow();
       if (lastRow >= 2 && Object.keys(isbnSet).length > 0) {
-        const vals = bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).getValues();
-        const kept = vals.filter(r => !isbnSet[String(r[0] || '').trim()]);
-        if (kept.length !== vals.length) {
-          bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).clearContent();
-          if (kept.length > 0) {
-            const writeRange = bmSheet.getRange(2, 1, kept.length, BM_COLS);
-            writeRange.setNumberFormat('@');
-            writeRange.setValues(kept);
+        const vals = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length).getValues();
+        for (let i = vals.length - 1; i >= 0; i--) {
+          if (isBookmarkStatusVal_(vals[i][COL.ownership]) && isbnSet[normalizeIsbnServer_(vals[i][COL.isbn])]) {
+            sheet.deleteRow(i + 2);
           }
         }
       }
@@ -1435,26 +1548,14 @@ function doPost(e) {
     if (action === 'addMany') {
       const books = (Array.isArray(payload.books) ? payload.books : []).filter(b => b && b.isbn);
       if (books.length > 0) {
-        const incomingSet = {};
-        books.forEach(b => { incomingSet[String(b.isbn).trim()] = true; });
-        const lastRow = bmSheet.getLastRow();
-        const existing = lastRow >= 2 ? bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).getValues() : [];
-        const kept = existing.filter(r => {
-          const id = String(r[0] || '').trim();
-          return id && !incomingSet[id];
+        books.forEach(b => {
+          removeBookmarkByIsbn(ss, b.isbn);
+          const nextRow = sheet.getLastRow() + 1;
+          const rowArr = buildLibraryRowArray(Object.assign({}, b, { isBookmark: true }));
+          const range = sheet.getRange(nextRow, 1, 1, LIBRARY_HEADERS.length);
+          range.setNumberFormat('@');
+          range.setValues([rowArr]);
         });
-        const appended = books.map(b => [
-          String(b.isbn || '').trim(), String(b.title || '').trim(), String(b.cover || '').trim(),
-          String(b.keyword || '').trim(), String(b.memo || '').trim(), String(b.author || '').trim(),
-          String(b.pubYear || '').trim(), String(b.tags || '').trim(), String(b.description || '').trim().slice(0, 4500)
-        ]);
-        const mergedRows = kept.concat(appended);
-        if (lastRow >= 2) bmSheet.getRange(2, 1, lastRow - 1, BM_COLS).clearContent();
-        if (mergedRows.length > 0) {
-          const writeRange = bmSheet.getRange(2, 1, mergedRows.length, BM_COLS);
-          writeRange.setNumberFormat('@');
-          writeRange.setValues(mergedRows);
-        }
       }
       return jsonResponse({ status: 'ok', bookmarks: readBookmarks(ss) });
     }
@@ -1591,8 +1692,8 @@ function runDailyData4LibEnrich() {
     }
     const rowNum = startRow + i;
     const r = values[i];
-    const isbn = normalizeIsbnServer_(r[5]); // F열: ISBN
-    const origTitleNorm = normalizeTitleForDup(r[0]); // A열: 책 제목
+    const isbn = normalizeIsbnServer_(r[COL.isbn]);
+    const origTitleNorm = normalizeTitleForDup(r[COL.title]);
     lastProcessedRow = rowNum;
 
     if (isbn.length !== 10 && isbn.length !== 13) continue;
@@ -1635,13 +1736,13 @@ function runDailyData4LibEnrich() {
         gotLock = true;
         const curLastRow = sheet.getLastRow();
         let verifiedRow = -1;
-        if (rowNum >= 2 && rowNum <= curLastRow && normalizeIsbnServer_(sheet.getRange(rowNum, 6).getValue()) === isbn) {
+        if (rowNum >= 2 && rowNum <= curLastRow && normalizeIsbnServer_(sheet.getRange(rowNum, COL.isbn + 1).getValue()) === isbn) {
           verifiedRow = rowNum;
         } else if (curLastRow >= 2) {
-          const titleIsbnCols = sheet.getRange(2, 1, curLastRow - 1, 6).getValues();
+          const titleIsbnCols = sheet.getRange(2, 1, curLastRow - 1, COL.isbn + 1).getValues();
           for (let k = 0; k < titleIsbnCols.length; k++) {
-            const rowIsbn = normalizeIsbnServer_(titleIsbnCols[k][5]);
-            const rowTitleNorm = normalizeTitleForDup(titleIsbnCols[k][0]);
+            const rowIsbn = normalizeIsbnServer_(titleIsbnCols[k][COL.isbn]);
+            const rowTitleNorm = normalizeTitleForDup(titleIsbnCols[k][COL.title]);
             if (rowIsbn === isbn && (!origTitleNorm || !rowTitleNorm || rowTitleNorm === origTitleNorm)) {
               verifiedRow = k + 2;
               break;
@@ -1652,16 +1753,16 @@ function runDailyData4LibEnrich() {
           const targetRange = sheet.getRange(verifiedRow, 1, 1, LIBRARY_HEADERS.length);
           const targetVals = targetRange.getValues()[0];
           let rowChanged = false;
-          if (newKdc && (!String(targetVals[6] || '').trim() || newKdc.length > String(targetVals[6] || '').trim().length)) {
-            targetVals[6] = newKdc;
+          if (newKdc && (!String(targetVals[COL.kdc] || '').trim() || newKdc.length > String(targetVals[COL.kdc] || '').trim().length)) {
+            targetVals[COL.kdc] = newKdc;
             rowChanged = true;
           }
-          if (newTags && !String(targetVals[17] || '').trim()) {
-            targetVals[17] = newTags;
+          if (newTags && !String(targetVals[COL.tags] || '').trim()) {
+            targetVals[COL.tags] = newTags;
             rowChanged = true;
           }
-          if (newDesc && (!String(targetVals[21] || '').trim() || newDesc.length > String(targetVals[21] || '').trim().length)) {
-            targetVals[21] = newDesc;
+          if (newDesc && (!String(targetVals[COL.description] || '').trim() || newDesc.length > String(targetVals[COL.description] || '').trim().length)) {
+            targetVals[COL.description] = newDesc;
             rowChanged = true;
           }
           if (rowChanged) {
@@ -1689,4 +1790,149 @@ function runDailyData4LibEnrich() {
     ', 갱신=' + updatedCount + '권, 이번 호출=' + apiCalls + '회 (오늘 누적 앱=' + appUsedToday + '+배치=' + (batchUsedToday + apiCalls) + '/' + DAILY_ENRICH_TOTAL_LIMIT + ')' +
     (stoppedByTime ? ' [4분30초 안전종료]' : '')
   );
+}
+
+/* =========================================================
+ * [1회 실행용] 기존 전체_도서_리스트(22열) + 북마크 시트 → 통합 23열 안전 이관
+ * - 기존 시트는 백업 탭으로 복제한 뒤 새 23열 구조로 병합합니다.
+ * - 이미 내 서재에 있는 책은 북마크에서 자동 제외됩니다.
+ * ========================================================= */
+function migrateToUnifiedSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const libSheet = ss.getSheetByName(LIBRARY_SHEET_NAME);
+  if (!libSheet) throw new Error('전체_도서_리스트 시트를 찾을 수 없습니다.');
+
+  const stamp = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd_HHmm');
+  const backupName = LIBRARY_SHEET_NAME + '_백업_' + stamp;
+  if (!ss.getSheetByName(backupName)) {
+    libSheet.copyTo(ss).setName(backupName);
+  }
+
+  const lastRow = libSheet.getLastRow();
+  const lastCol = Math.max(libSheet.getLastColumn(), 22);
+  const oldHeaders = libSheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+  const oldRows = lastRow >= 2 ? libSheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+
+  const idxOf = (names) => {
+    for (let i = 0; i < names.length; i++) {
+      const idx = oldHeaders.indexOf(names[i]);
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
+
+  const cTitle = idxOf(['책 제목']);
+  const cAuthor = idxOf(['저자']);
+  const cTrans = idxOf(['저자 외']);
+  const cPub = idxOf(['출판사']);
+  const cYear = idxOf(['출간연도']);
+  const cIsbn = idxOf(['ISBN']);
+  const cKdc = idxOf(['분류']);
+  const cSeries = idxOf(['시리즈']);
+  const cVol = idxOf(['시리즈 넘버']);
+  const cOwn = idxOf(['소장 상태', '소장/대여']);
+  const cEbook = idxOf(['eBook', 'e-book']);
+  const cSource = idxOf(['소장·대여처', '소장처/대여처']);
+  const cDue = idxOf(['반납예정일']);
+  const cStatus = idxOf(['독서 상태']);
+  const cRating = idxOf(['평점']);
+  const cStart = idxOf(['시작일']);
+  const cFinish = idxOf(['완독일']);
+  const cSubject = idxOf(['주제']);
+  const cTags = idxOf(['태그']);
+  const cReview = idxOf(['한줄평']);
+  const cMemo = idxOf(['메모']);
+  const cCover = idxOf(['표지URL']);
+  const cDesc = idxOf(['줄거리']);
+
+  const newRows = [];
+  const ownedIsbns = {};
+  const ownedTitles = {};
+
+  oldRows.forEach(r => {
+    const title = cTitle >= 0 ? String(r[cTitle] || '').trim() : '';
+    const isbn = cIsbn >= 0 ? String(r[cIsbn] || '').trim() : '';
+    if (!title && !isbn) return;
+    let own = cOwn >= 0 ? String(r[cOwn] || '').trim() : '';
+    if (own === '대여중') own = '대여 중';
+    if (!own) own = '소장';
+    const isBm = isBookmarkStatusVal_(own);
+
+    const out = new Array(LIBRARY_HEADERS.length).fill('');
+    out[COL.title] = title;
+    out[COL.author] = cAuthor >= 0 ? String(r[cAuthor] || '').trim() : '';
+    out[COL.translator] = cTrans >= 0 ? String(r[cTrans] || '').trim() : '';
+    out[COL.publisher] = cPub >= 0 ? String(r[cPub] || '').trim() : '';
+    out[COL.pubYear] = cYear >= 0 ? String(r[cYear] || '').trim() : '';
+    out[COL.isbn] = isbn;
+    out[COL.kdc] = cKdc >= 0 ? String(r[cKdc] || '').trim() : '';
+    out[COL.series] = cSeries >= 0 ? String(r[cSeries] || '').trim() : '';
+    out[COL.vol] = cVol >= 0 ? sanitizeSeriesNumber_(r[cVol]) : '';
+    out[COL.ownership] = own;
+    out[COL.ebook] = cEbook >= 0 ? String(r[cEbook] || '').trim() : '';
+    out[COL.source] = cSource >= 0 ? normalizeSourceNameServer_(r[cSource]) : '';
+    out[COL.dueDate] = cDue >= 0 ? formatDateCell(r[cDue]) : '';
+    out[COL.status] = cStatus >= 0 ? String(r[cStatus] || '').trim() : '';
+    out[COL.rating] = cRating >= 0 ? String(r[cRating] || '').trim() : '';
+    out[COL.startDate] = cStart >= 0 ? formatDateCell(r[cStart]) : '';
+    out[COL.finishDate] = cFinish >= 0 ? formatDateCell(r[cFinish]) : '';
+    out[COL.subject] = cSubject >= 0 ? String(r[cSubject] || '').trim() : '';
+    out[COL.tags] = cTags >= 0 ? String(r[cTags] || '').trim() : '';
+    out[COL.review] = cReview >= 0 ? String(r[cReview] || '').trim() : '';
+    out[COL.memo] = cMemo >= 0 ? String(r[cMemo] || '').trim() : '';
+    out[COL.cover] = cCover >= 0 ? String(r[cCover] || '').trim() : '';
+    out[COL.description] = cDesc >= 0 ? String(r[cDesc] || '').trim().slice(0, 4500) : '';
+    newRows.push(out);
+
+    if (!isBm) {
+      const nIsbn = normalizeIsbnServer_(isbn);
+      if (nIsbn) ownedIsbns[nIsbn] = true;
+      const nTitle = normalizeTitleForDup(title);
+      if (nTitle) ownedTitles[nTitle] = true;
+    }
+  });
+
+  // 기존 북마크 시트 병합 (내 서재에 이미 있는 책은 자동 제외)
+  let migratedBm = 0;
+  let skippedOwnedBm = 0;
+  const bmSheet = ss.getSheetByName(LEGACY_BOOKMARK_SHEET_NAME);
+  if (bmSheet && bmSheet.getLastRow() >= 2) {
+    const bmCols = bmSheet.getLastColumn();
+    const bmH = bmSheet.getRange(1, 1, 1, bmCols).getValues()[0].map(h => String(h || '').trim().toLowerCase());
+    const bmVals = bmSheet.getRange(2, 1, bmSheet.getLastRow() - 1, bmCols).getValues();
+    const bIdx = (k, fallback) => { const p = bmH.indexOf(k); return p !== -1 ? p : fallback; };
+    bmVals.forEach(r => {
+      const isbn = String(r[bIdx('isbn', 0)] || '').trim();
+      const title = String(r[bIdx('title', 1)] || '').trim();
+      if (!isbn && !title) return;
+      const nIsbn = normalizeIsbnServer_(isbn);
+      const nTitle = normalizeTitleForDup(title);
+      if ((nIsbn && ownedIsbns[nIsbn]) || (nTitle && ownedTitles[nTitle])) {
+        skippedOwnedBm++;
+        return;
+      }
+      const out = new Array(LIBRARY_HEADERS.length).fill('');
+      out[COL.title] = title;
+      out[COL.author] = String(r[bIdx('author', 5)] || '').trim();
+      out[COL.pubYear] = String(r[bIdx('pubyear', 6)] || '').trim();
+      out[COL.isbn] = isbn;
+      out[COL.ownership] = BOOKMARK_STATUS_VALUE;
+      out[COL.tags] = String(r[bIdx('tags', 7)] || '').trim();
+      out[COL.memo] = String(r[bIdx('memo', 4)] || '').trim();
+      out[COL.cover] = String(r[bIdx('cover', 2)] || '').trim();
+      out[COL.description] = String(r[bIdx('description', 8)] || '').trim().slice(0, 4500);
+      newRows.push(out);
+      migratedBm++;
+    });
+  }
+
+  libSheet.clearContents();
+  libSheet.getRange(1, 1, 1, LIBRARY_HEADERS.length).setValues([LIBRARY_HEADERS]);
+  if (newRows.length > 0) {
+    const writeRange = libSheet.getRange(2, 1, newRows.length, LIBRARY_HEADERS.length);
+    writeRange.setNumberFormat('@');
+    writeRange.setValues(newRows);
+  }
+  resetDailyEnrichCursor();
+  Logger.log('통합 시트 이관 완료: 백업=' + backupName + ', 총 ' + newRows.length + '행 (북마크 이관=' + migratedBm + ', 내 서재 중복 자동해제=' + skippedOwnedBm + ')');
 }

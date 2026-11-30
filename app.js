@@ -2,6 +2,15 @@
  * All Books 앱 초기화 · 모달 스택 · 토스트 · 제스처 (app.js)
  * ========================================================= */
 hydrateEmbeddedAssets();
+if (typeof ILLUST_STACKED_BOOKS === 'string') {
+  document.querySelectorAll('[data-brand-slot="icon"]').forEach(img => { img.src = ILLUST_STACKED_BOOKS; });
+}
+if (typeof ALLBOOKS_WORDMARK_DATA_URL === 'string') {
+  document.querySelectorAll('[data-brand-slot="wordmark"]').forEach(img => { img.src = ALLBOOKS_WORDMARK_DATA_URL; });
+} else {
+  const wm = document.getElementById('tabCornerWordmarkImg') || document.getElementById('mainWordmarkImg');
+  if (wm && wm.src) document.querySelectorAll('[data-brand-slot="wordmark"]').forEach(img => { img.src = wm.src; });
+}
 refreshIcons();
 
  /* =========================================================
@@ -32,10 +41,43 @@ refreshIcons();
  }
 
  function closeTopModal() {
+ // 1순위: 열려 있는 팝업/바텀시트 먼저 닫기
+ const quickMenu = document.getElementById('quickPopoverMenu');
+ if (quickMenu && !quickMenu.classList.contains('hidden')) {
+   if (typeof closeQuickPopover === 'function') closeQuickPopover();
+   return true;
+ }
+ const navAddMenu = document.getElementById('navAddPopMenu');
+ if (navAddMenu && navAddMenu.classList.contains('open')) {
+   toggleNavAddPopMenu(false);
+   return true;
+ }
+ const qsPop = document.getElementById('quickSitesPopList');
+ if (qsPop && qsPop.classList.contains('open')) {
+   if (typeof toggleQuickSitesMenu === 'function') toggleQuickSitesMenu(false);
+   return true;
+ }
+ const manageSheet = document.getElementById('myLibManageSheetOverlay');
+ if (manageSheet && manageSheet.classList.contains('open')) {
+   if (typeof closeMyLibManageSheet === 'function') closeMyLibManageSheet();
+   return true;
+ }
+ const subjSheet = document.getElementById('subjectSheetOverlay');
+ if (subjSheet && subjSheet.classList.contains('open')) {
+   if (typeof closeSubjectSheet === 'function') closeSubjectSheet();
+   return true;
+ }
+ const batchSheet = document.getElementById('batchEditSheetOverlay');
+ if (batchSheet && batchSheet.classList.contains('open')) {
+   if (typeof closeBatchEditSheet === 'function') closeBatchEditSheet();
+   return true;
+ }
+ // 2순위: 모달 스택 최상단
  if (openModalStack.length === 0) return false;
  const topModal = openModalStack[openModalStack.length - 1];
  if (topModal === 'appDialog') cancelAppDialog();
  else if (topModal === 'pinPrompt') closePinPromptModal();
+ else if (topModal === 'bookCover') { if (typeof closeBookCoverModal === 'function') closeBookCoverModal(); }
  else if (topModal === 'authorPhoto') closeAuthorPhotoModal();
  else if (topModal === 'dirtyConfirm') cancelDirtyConfirmModal();
  else if (topModal === 'barcode') closeBarcodeScanner();
@@ -133,6 +175,7 @@ refreshIcons();
  closeOwnedEditModal,
  closePinPromptModal,
  closeAuthorPhotoModal,
+ closeBookCoverModal: (...a) => typeof closeBookCoverModal === 'function' && closeBookCoverModal(...a),
  cancelDirtyConfirmModal,
  cancelAppDialog,
  };
@@ -360,7 +403,10 @@ function switchAppTab(tab, opts = {}) {
     document.getElementById('myLibModalOverlay')?.classList.remove('open');
     document.getElementById('bookmarkModal')?.classList.add('open');
     if (typeof loadBookmarks === 'function') loadBookmarks(false);
-    if (typeof enrichMissingBookmarkMeta === 'function') enrichMissingBookmarkMeta();
+    if (typeof enrichMissingBookmarkMeta === 'function') {
+      if (window.requestIdleCallback) requestIdleCallback(() => enrichMissingBookmarkMeta(), { timeout: 2000 });
+      else setTimeout(() => enrichMissingBookmarkMeta(), 900);
+    }
   } else if (target === 'library') {
     document.getElementById('authorsModal')?.classList.remove('open');
     document.getElementById('bookmarkModal')?.classList.remove('open');
@@ -588,3 +634,39 @@ window.addEventListener('scroll', () => {
 document.getElementById('quickSitesBackdrop')?.addEventListener('touchmove', () => {
   toggleQuickSitesMenu(false);
 }, { passive: true });
+
+
+/* =========================================================
+ * v200: 전역 설정 시트 이동 헬퍼 · 오프라인 감지 · 포커스 접근성
+ * ========================================================= */
+function openDuplicateBooksView() {
+  if (typeof switchAppTab === 'function') switchAppTab('library');
+  setTimeout(() => {
+    if (typeof setMyLibStatusFilter === 'function') setMyLibStatusFilter('duplicates');
+  }, 40);
+}
+
+function openApiPinSetupFromSettings() {
+  if (typeof switchAppTab === 'function') switchAppTab('library');
+  setTimeout(() => {
+    if (typeof toggleMyLibSetupBox === 'function') toggleMyLibSetupBox(true);
+    document.getElementById('myLibSetupBox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 40);
+}
+
+window.addEventListener('offline', () => {
+  if (typeof setSyncStatusBanner === 'function') {
+    setSyncStatusBanner('offline', '오프라인 상태입니다. 저장된 캐시로 조회할 수 있습니다.');
+  }
+});
+
+window.addEventListener('online', () => {
+  if (typeof setSyncStatusBanner === 'function') {
+    setSyncStatusBanner('hidden');
+  }
+  if (typeof showToast === 'function') showToast('온라인 연결이 복구되었습니다.');
+});
+
+if (typeof navigator !== 'undefined' && navigator.onLine === false && typeof setSyncStatusBanner === 'function') {
+  setSyncStatusBanner('offline', '오프라인 상태입니다. 저장된 캐시로 조회할 수 있습니다.');
+}

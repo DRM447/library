@@ -1444,15 +1444,24 @@ async function quickDeleteOwnedByIndex(idx) {
  }
 
  function updateDuplicateFilterBadge() {
- const btn = document.getElementById('myLibDupFilterBtn');
- const dot = document.getElementById('myLibDupDot');
- if (!btn) return;
- const dupCount = getDuplicateOwnedBookSet().size;
- btn.title = dupCount > 0 ? `중복 확인 (${dupCount}권)` : '중복 확인';
- if (dot) {
- dot.innerText = String(dupCount);
- dot.classList.toggle('hidden', dupCount <= 0);
- }
+   const dupCount = getDuplicateOwnedBookSet().size;
+   const text = dupCount > 99 ? '99+' : String(dupCount);
+   const gearBadge = document.getElementById('globalSettingsDupBadge');
+   if (gearBadge) {
+     gearBadge.textContent = text;
+     gearBadge.classList.toggle('hidden', dupCount <= 0);
+   }
+   const sheetBadge = document.getElementById('manageSheetDupBadge');
+   if (sheetBadge) {
+     sheetBadge.textContent = text;
+     sheetBadge.classList.toggle('hidden', dupCount <= 0);
+   }
+   document.querySelectorAll('[data-dup-badge]').forEach(el => {
+     el.textContent = text;
+     el.classList.toggle('hidden', dupCount <= 0);
+   });
+   const btn = document.getElementById('myLibDupFilterBtn');
+   if (btn) btn.title = dupCount > 0 ? `설정 및 관리 (중복 ${dupCount}권)` : '설정 및 관리';
  }
 
  function findOwnedMatch(apiBook) {
@@ -1876,9 +1885,7 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
   const rawTags = String(b.tags || '').split(',').map(t => t.trim()).filter(t => t && !isEbookTagToken(t));
   const srcText = getOwnedSource(b);
   const srcColorCls = getSourceBadgeClassName(srcText);
-  const formatBadgeHtml = ebook
-    ? '<span class="mylib-badge src-ebook-fmt">e-book</span>'
-    : '<span class="mylib-badge src-paper-fmt">종이책</span>';
+  const formatBadgeHtml = '';
   const sourceBadgeHtml = srcText
     ? `<span class="mylib-badge ${srcColorCls}">${escapeHtml(srcText)}</span>`
     : '';
@@ -1897,7 +1904,8 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
   const ownObiHtml = getCoverOwnershipObiHtml(b);
   const doneStampHtml = getCoverDoneStampHtml(b);
   const statusBorderCls = getCoverStatusBorderCls(b);
-  const thumbHtml = `<div class="mylib-thumb-col"><div class="mylib-item-thumb-wrap ${statusBorderCls}">${ownObiHtml}${doneStampHtml}<img class="mylib-item-thumb" src="${escapeHtml(thumbUrl)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=NO_COVER_SVG"></div>${ratingShort ? `<div class="mylib-thumb-rating">${ratingShort}</div>` : ''}</div>`;
+  const ebookCoverBadgeHtml = ebook ? '<span class="cover-ebook-badge" title="eBook" aria-label="eBook">e</span>' : '';
+  const thumbHtml = `<div class="mylib-thumb-col"><div class="mylib-item-thumb-wrap ${statusBorderCls}">${ebookCoverBadgeHtml}${ownObiHtml}${doneStampHtml}<img class="mylib-item-thumb" src="${escapeHtml(thumbUrl)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=NO_COVER_SVG"></div>${ratingShort ? `<div class="mylib-thumb-rating">${ratingShort}</div>` : ''}</div>`;
 
   const isDupMode = !!opts.isDupMode;
   const isMsMode = !!opts.isMsMode;
@@ -1944,4 +1952,94 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
       </div>
     </div>
   `;
+}
+
+/* =========================================================
+ * v200: 안전 localStorage 저장 · 동기화/오프라인 상태 바 · 북마크 자동 해제
+ * ========================================================= */
+function safeLocalStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    // 용량 초과(QuotaExceededError) 시 휘발성 캐시 우선 정리 후 재시도
+    const evictKeys = ['d4lCache_search', 'd4lCache_libStatus', 'd4lCache_rec', 'd4lCache_author', 'bookCoverCache', 'bookMetaCache'];
+    for (const ek of evictKeys) {
+      if (ek === key) continue;
+      try { localStorage.removeItem(ek); } catch (_) {}
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (_) {}
+    }
+    return false;
+  }
+}
+
+let _lastFailedSyncFn = null;
+function setSyncStatusBanner(mode, message, retryFn = null) {
+  const bar = document.getElementById('syncStatusBar');
+  const txt = document.getElementById('syncStatusText');
+  const retryBtn = document.getElementById('syncRetryBtn');
+  if (!bar || !txt) return;
+  _lastFailedSyncFn = typeof retryFn === 'function' ? retryFn : null;
+  if (!mode || mode === 'hidden') {
+    bar.classList.add('hidden');
+    bar.classList.remove('is-offline', 'is-error', 'is-syncing');
+    return;
+  }
+  txt.textContent = message || '';
+  bar.classList.remove('hidden', 'is-offline', 'is-error', 'is-syncing');
+  bar.classList.add('is-' + mode);
+  if (retryBtn) retryBtn.classList.toggle('hidden', !_lastFailedSyncFn);
+}
+
+function retryLastSync() {
+  if (typeof _lastFailedSyncFn === 'function') {
+    const fn = _lastFailedSyncFn;
+    setSyncStatusBanner('syncing', 'Google Sheets와 다시 동기화 중...');
+    Promise.resolve(fn()).then(() => setSyncStatusBanner('hidden')).catch(() => {
+      setSyncStatusBanner('error', '동기화에 실패했습니다. 연결을 확인해 주세요.', fn);
+    });
+  } else if (typeof loadMyOwnedBooks === 'function') {
+    setSyncStatusBanner('syncing', 'Google Sheets에서 불러오는 중...');
+    Promise.resolve(loadMyOwnedBooks(true)).then(() => setSyncStatusBanner('hidden')).catch(() => {
+      setSyncStatusBanner('error', '동기화에 실패했습니다.', () => loadMyOwnedBooks(true));
+    });
+  }
+}
+
+function autoRemoveOwnedBooksFromBookmarks(syncToServer = true) {
+  if (!Array.isArray(myOwnedBooks) || myOwnedBooks.length === 0) return 0;
+  const currentBm = safeReadJson('myBookmarks', []);
+  if (!Array.isArray(currentBm) || currentBm.length === 0) return 0;
+
+  const ownedIsbns = new Set();
+  const ownedTitles = new Set();
+  myOwnedBooks.forEach(ob => {
+    const ni = typeof normalizeIsbn === 'function' ? normalizeIsbn(ob.isbn) : String(ob.isbn || '').replace(/[^0-9Xx]/g, '');
+    if (ni) ownedIsbns.add(ni);
+    const nt = typeof normalizeBookTitle === 'function' ? normalizeBookTitle(ob.title) : String(ob.title || '').trim().toLowerCase();
+    if (nt) ownedTitles.add(nt);
+  });
+
+  const removedIsbns = [];
+  const remaining = currentBm.filter(bm => {
+    const bi = typeof normalizeIsbn === 'function' ? normalizeIsbn(bm.isbn) : String(bm.isbn || '').replace(/[^0-9Xx]/g, '');
+    const bt = typeof normalizeBookTitle === 'function' ? normalizeBookTitle(bm.title) : String(bm.title || '').trim().toLowerCase();
+    const isOwned = (bi && ownedIsbns.has(bi)) || (bt && ownedTitles.has(bt));
+    if (isOwned && bm.isbn) removedIsbns.push(String(bm.isbn));
+    return !isOwned;
+  });
+
+  if (remaining.length !== currentBm.length) {
+    safeLocalStorageSet('myBookmarks', JSON.stringify(remaining));
+    if (typeof window.__markBookmarksDirty === 'function') window.__markBookmarksDirty();
+    if (typeof syncBottomNavBadges === 'function') syncBottomNavBadges();
+    if (syncToServer && removedIsbns.length > 0 && typeof sendSheetPost === 'function') {
+      sendSheetPost({ action: 'removeMany', isbns: removedIsbns }).catch(() => {});
+    }
+    return currentBm.length - remaining.length;
+  }
+  return 0;
 }

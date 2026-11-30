@@ -1,5 +1,5 @@
 /* =========================================================
- * All Books 홈 대시보드 · 북마크 · 관심 저자 · 신간 알림 (bookmark.js)
+ * All Books 홈 대시보드 · 북마크 · 관심 작가 · 신간 알림 (bookmark.js)
  * ========================================================= */
  /* =========================================================
  * 홈 독서 대시보드 (검색 전)
@@ -392,8 +392,8 @@
  let bmModalTagList = [];
 
  function syncBookmarkTagExpandBtn(tagCount) {
-   const bar = document.getElementById('bookmarkTagFilterBar');
-   const btn = document.getElementById('bmTagExpandBtn');
+   const bar = document.getElementById('bookmarkSubjectFilterBar');
+   const btn = document.getElementById('bmSubjectExpandBtn');
    if (!bar || !btn) return;
    bar.classList.toggle('is-expanded', bmTagsExpanded);
    const showBtn = bmTagsExpanded || tagCount >= 3 || bar.scrollWidth > bar.clientWidth + 4;
@@ -404,7 +404,7 @@
 
  function toggleBookmarkTagExpand() {
    bmTagsExpanded = !bmTagsExpanded;
-   const tagCount = document.querySelectorAll('#bookmarkTagFilterBar .bm-tag-filter-chip').length;
+   const tagCount = document.querySelectorAll('#bookmarkSubjectFilterBar .bm-tag-filter-chip').length;
    syncBookmarkTagExpandBtn(tagCount);
  }
 
@@ -840,8 +840,17 @@ function getBookmarks() {
 
  function openMemoModal(target) {
  activeMemoTarget = target;
- document.getElementById('memoModalTitle').innerText = target.isNewBookmark ? '북마크 저장' : '수정';
- document.getElementById('memoModalBookName').innerText = target.title;
+ const titleEl = document.getElementById('memoModalTitle');
+ if (titleEl) titleEl.innerText = '북마크 수정';
+ const nameEl = document.getElementById('memoModalBookName');
+ if (nameEl) nameEl.innerText = target.title || '';
+ const authorEl = document.getElementById('memoModalBookAuthor');
+ if (authorEl) authorEl.innerText = typeof formatAuthorText === 'function' ? formatAuthorText(target.author || '') : (target.author || '');
+ const thumbEl = document.getElementById('memoModalBookThumb');
+ if (thumbEl) {
+   thumbEl.src = typeof normalizeCoverUrl === 'function' ? normalizeCoverUrl(target.cover || '') : (target.cover || '');
+   thumbEl.onerror = function() { this.onerror = null; if (typeof NO_COVER_SVG !== 'undefined') this.src = NO_COVER_SVG; };
+ }
  document.getElementById('memoTextarea').value = target.memo || '';
  bmModalSubjectList = parseBookmarkSubjects(target.subject || '');
  const subjInp = document.getElementById('bmMemoSubjectSearchInput');
@@ -851,19 +860,6 @@ function getBookmarks() {
  const tagInp = document.getElementById('bmMemoTagInput');
  if (tagInp) tagInp.value = '';
  renderBookmarkMemoTagChips();
-
- const actionsRow = document.getElementById('memoModalActions');
- const deleteBtn = document.getElementById('memoDeleteBtn');
- const moveBtn = document.getElementById('memoMoveToLibBtn');
- if (target.isExisting && !target.isNewBookmark) {
- actionsRow.classList.remove('hidden');
- deleteBtn.classList.remove('hidden');
- moveBtn.classList.remove('hidden');
- } else {
- actionsRow.classList.add('hidden');
- deleteBtn.classList.add('hidden');
- moveBtn.classList.add('hidden');
- }
 
  document.getElementById('memoModalOverlay').classList.add('open');
  pushModalHistory('memo');
@@ -1030,25 +1026,32 @@ function exitBookmarkMultiSelectMode(skipHistoryBack = false) {
   loadBookmarks(false);
 }
 
+function getBookmarkMultiSelectCandidates() {
+  return (Array.isArray(_bmLastFilteredList) && _bmLastFilteredList.length > 0) ? _bmLastFilteredList : getBookmarks();
+}
+
 function updateBookmarkMultiSelectBar() {
   const bar = document.getElementById('bmMultiSelectBar');
+  const topBar = document.getElementById('bmMultiSelectTopBar');
   const cntEl = document.getElementById('bmMultiSelectCount');
   const allBtn = document.getElementById('bmSelectAllBtn');
-  if (!bar) return;
-  bar.classList.toggle('hidden', !bmMultiSelectMode);
+  if (bar) bar.classList.toggle('hidden', !bmMultiSelectMode);
+  if (topBar) topBar.classList.toggle('hidden', !bmMultiSelectMode);
   if (cntEl) cntEl.textContent = `${bmSelectedIsbns.size}권 선택됨`;
   if (allBtn) {
-    const total = getBookmarks().length;
-    allBtn.textContent = (total > 0 && bmSelectedIsbns.size >= total) ? '전체해제' : '전체선택';
+    const candidates = getBookmarkMultiSelectCandidates();
+    const allSel = candidates.length > 0 && candidates.every(b => bmSelectedIsbns.has(String(b.isbn)));
+    allBtn.textContent = allSel ? '전체해제' : '전체선택';
   }
 }
 
 function toggleSelectAllBookmarks() {
-  const all = getBookmarks();
-  if (all.length > 0 && bmSelectedIsbns.size >= all.length) {
-    bmSelectedIsbns.clear();
+  const candidates = getBookmarkMultiSelectCandidates();
+  const allSel = candidates.length > 0 && candidates.every(b => bmSelectedIsbns.has(String(b.isbn)));
+  if (allSel) {
+    candidates.forEach(b => bmSelectedIsbns.delete(String(b.isbn)));
   } else {
-    all.forEach(b => bmSelectedIsbns.add(String(b.isbn)));
+    candidates.forEach(b => bmSelectedIsbns.add(String(b.isbn)));
   }
   updateBookmarkMultiSelectBar();
   loadBookmarks(false);
@@ -1133,12 +1136,12 @@ function openBookmarkMorePopover(ev, isbn, hasOwned) {
 
     </div>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); removeBookmark('${safeIsbn}');">
-      <span>북마크 해제</span>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openMemoModalForIsbn('${safeIsbn}');">
+      <span>북마크 수정</span>
     </button>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openMemoModalForIsbn('${safeIsbn}');">
-      <span>수정</span>
+    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); removeBookmark('${safeIsbn}');">
+      <span>북마크 해제</span>
     </button>
   `;
   backdrop.classList.remove('hidden');
@@ -1146,12 +1149,15 @@ function openBookmarkMorePopover(ev, isbn, hasOwned) {
   refreshIcons(menu);
 }
 
+let _bmLastFilteredList = [];
+let _bmRenderDirty = true;
+window.__markBookmarksDirty = () => { _bmRenderDirty = true; };
+
 function loadBookmarks(shouldEnrich = true) {
-  renderBookmarkFollowedAuthors();
   const bookmarks = mergeBookmarksWithMeta(safeReadJson('myBookmarks', []));
   const container = document.getElementById('bookmarkModalContent');
   const badge = document.getElementById('bookmarkBadge');
-  const tagBar = document.getElementById('bookmarkTagFilterBar');
+  const tagBar = document.getElementById('bookmarkSubjectFilterBar');
   const infoEl = document.getElementById('bookmarkResultInfo');
 
   if (badge) {
@@ -1229,6 +1235,7 @@ function loadBookmarks(shouldEnrich = true) {
     return b.origIdx - a.origIdx;
   });
 
+  _bmLastFilteredList = filtered.slice();
   if (infoEl) {
     infoEl.textContent = (filtered.length === bookmarks.length)
       ? `총 ${bookmarks.length}권`
@@ -1509,13 +1516,13 @@ async function removeBookmark(isbn, skipConfirm = false) {
   if (exists) {
     const prev = cur.slice();
     saveFollowedAuthors(cur.filter(a => a.toLowerCase().replace(/\s+/g, '') !== key));
-    showToast(`'${clean}' 관심 저자를 해제했습니다.`, '', {
+    showToast(`'${clean}' 관심 작가를 해제했습니다.`, '', {
       label: '실행 취소',
       onClick: () => {
         saveFollowedAuthors(prev);
         refreshAllFollowButtonsUI();
         renderHomeNewReleaseCard();
-        showToast(`'${clean}' 관심 저자를 복원했습니다.`, 'success');
+        showToast(`'${clean}' 관심 작가를 복원했습니다.`, 'success');
       }
     });
   } else {
@@ -2102,8 +2109,8 @@ function renderFollowedAuthorsTab(skipFetch = false) {
   if (allAuthors.length === 0) {
     container.innerHTML = `
       <div class="author-empty-state">
-        아직 구독 중인 관심 작가가 없어요.<br>
-        우측 상단의 <b>+</b> 버튼이나 위 검색창에서 좋아하는 작가를 바로 구독해 보세요.
+        아직 등록한 관심 작가가 없어요.<br>
+        위 검색창 옆 <b>+</b> 버튼이나 검색창에서 관심 작가를 바로 추가해 보세요.
       </div>
     `;
     return;
@@ -2259,12 +2266,12 @@ function openFollowedAuthorMorePopover(ev, authorName) {
     </div>
     <div class="quick-popover-divider"></div>
     ${getHiddenBooksForAuthor(authorName).length > 0 ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); restoreHiddenBooksForAuthor('${safe}');"><span>숨긴 책 ${getHiddenBooksForAuthor(authorName).length}권 복원</span></button>` : ''}
-    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); toggleFollowAuthorByName('${safe}');">
-      <span>구독 해제</span>
-    </button>
-    <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">
       <span>${_authorEditModeSet.has(authorName) ? '수정 끝내기' : '수정'}</span>
+    </button>
+    <div class="quick-popover-divider"></div>
+    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); toggleFollowAuthorByName('${safe}');">
+      <span>관심 작가 해제</span>
     </button>
   `;
   backdrop.classList.remove('hidden');
@@ -2820,9 +2827,9 @@ function resetAuthorPhotoToDefault() {
    card.innerHTML = `
      <div class="new-rel-header">
        <div class="new-rel-title-wrap">
-         <span class="new-rel-bubble" aria-label="관심 저자 신간 ${items.length}권">${PERSON_ICON_SVG}<span>${items.length}</span></span>
+         <span class="new-rel-bubble" aria-label="관심 작가 신간 ${items.length}권">${PERSON_ICON_SVG}<span>${items.length}</span></span>
          <div class="new-rel-headline">
-           <span class="new-rel-headline-main">관심 저자 신간 도착</span>
+           <span class="new-rel-headline-main">관심 작가 신간 도착</span>
            <span class="new-rel-headline-sub">${escapeHtml(previewLine)}</span>
          </div>
        </div>
@@ -2835,3 +2842,93 @@ function resetAuthorPhotoToDefault() {
    `;
    refreshIcons(card);
  }
+
+/* =========================================================
+ * v200: 북마크 멀티 선택 일괄 수정(주제/태그) · 내 서재로 일괄 이동
+ * ========================================================= */
+async function batchUpdateSelectedBookmarks(addSubject, addTags) {
+  const targets = Array.from(bmSelectedIsbns);
+  if (targets.length === 0) return;
+  const subjs = String(addSubject || '').split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
+  const tags = String(addTags || '').split(/[,，\n#\s]+/).map(s => s.trim()).filter(Boolean);
+  if (subjs.length === 0 && tags.length === 0) {
+    showToast('추가할 주제나 태그를 입력해 주세요.');
+    return;
+  }
+  const current = mergeBookmarksWithMeta(safeReadJson('myBookmarks', []));
+  const targetSet = new Set(targets.map(String));
+  const updated = current.map(b => {
+    if (!targetSet.has(String(b.isbn))) return b;
+    const next = Object.assign({}, b);
+    if (subjs.length > 0) {
+      const mergedS = Array.from(new Set(parseBookmarkSubjects(next.subject).concat(subjs)));
+      next.subject = mergedS.join(', ');
+    }
+    if (tags.length > 0) {
+      const mergedT = Array.from(new Set(parseBookmarkTags(next.tags).concat(tags)));
+      next.tags = mergedT.join(', ');
+    }
+    return next;
+  });
+  safeLocalStorageSet('myBookmarks', JSON.stringify(updated));
+  exitBookmarkMultiSelectMode();
+  loadBookmarks(false);
+  showToast(`북마크 ${targets.length}권을 일괄 수정했습니다.`);
+  if (typeof sendSheetPost === 'function') {
+    sendSheetPost({
+      action: 'batchUpdateBookmarks',
+      isbns: targets,
+      subject: subjs.join(', '),
+      tags: tags.join(', ')
+    }).catch(() => {});
+  }
+}
+
+async function batchMoveBookmarksToLibrary() {
+  const targets = Array.from(bmSelectedIsbns);
+  if (targets.length === 0) return;
+  if (!(await showAppConfirm(`선택한 북마크 ${targets.length}권을 내 서재로 이동할까요?\n(이동 후 북마크에서 자동 해제됩니다)`, { title: '내 서재로 이동', okText: '이동' }))) return;
+  const current = mergeBookmarksWithMeta(safeReadJson('myBookmarks', []));
+  const targetSet = new Set(targets.map(String));
+  const toMove = current.filter(b => targetSet.has(String(b.isbn)));
+  const remaining = current.filter(b => !targetSet.has(String(b.isbn)));
+
+  safeLocalStorageSet('myBookmarks', JSON.stringify(remaining));
+  exitBookmarkMultiSelectMode();
+  loadBookmarks(false);
+  if (typeof syncBottomNavBadges === 'function') syncBottomNavBadges();
+  showToast(`${toMove.length}권을 내 서재로 이동 중...`);
+
+  let okCount = 0;
+  for (const b of toMove) {
+    try {
+      const res = await sendSheetPost({
+        action: 'moveBookmarkToLibrary',
+        isbn: b.isbn,
+        removeBookmark: true,
+        force: true,
+        book: {
+          title: b.title || '',
+          author: b.author || '',
+          pubYear: b.pubYear || '',
+          isbn: b.isbn || '',
+          subject: b.subject || '',
+          tags: b.tags || '',
+          memo: b.memo || '',
+          cover: b.cover || '',
+          description: b.description || '',
+          status: '예정'
+        }
+      });
+      if (res && res.addedBook && Array.isArray(myOwnedBooks)) {
+        myOwnedBooks.push(res.addedBook);
+        okCount++;
+      }
+    } catch (e) {}
+  }
+  if (typeof rebuildOwnedBooksIndex === 'function') rebuildOwnedBooksIndex();
+  if (typeof updateDuplicateFilterBadge === 'function') updateDuplicateFilterBadge();
+  if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
+  if (typeof renderHomeReadingDashboard === 'function') renderHomeReadingDashboard();
+  showToast(`${okCount}권을 내 서재로 이동하고 북마크를 해제했습니다.`);
+}

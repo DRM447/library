@@ -153,7 +153,7 @@ let myLibScrollIdleTimer = null;
  <button type="button" class="mylib-top-tab ${activeTab === 'all' ? 'active' : ''}" onclick="selectMyLibTopTab('all')">전체 <strong>${stats.total}</strong></button>
  <button type="button" class="mylib-top-tab ${activeTab === 'unread' ? 'active' : ''}" onclick="selectMyLibTopTab('unread')">읽지 않음 <strong>${unreadCount}</strong></button>
  <button type="button" class="mylib-top-tab ${activeTab === 'paper' ? 'active' : ''}" onclick="selectMyLibTopTab('paper')">종이책 <strong>${stats.paper}</strong></button>
- <button type="button" class="mylib-top-tab ${activeTab === 'ebook' ? 'active' : ''}" onclick="selectMyLibTopTab('ebook')">e-book <strong>${stats.ebooks}</strong></button>
+ <button type="button" class="mylib-top-tab ${activeTab === 'ebook' ? 'active' : ''}" onclick="selectMyLibTopTab('ebook')">eBook <strong>${stats.ebooks}</strong></button>
  <button type="button" class="mylib-top-tab ${activeTab === 'borrowed' ? 'active' : ''}" onclick="selectMyLibTopTab('borrowed')">대여중 <strong>${activeBorrowedCount}</strong></button>
  `;
 
@@ -399,25 +399,31 @@ function handleMyLibSearchInput() {
  .sort((a, b) => b[1] - a[1])
  .slice(0, 25);
 
- const tagContainer = document.getElementById('myLibTagFilters');
- if (!tagContainer) return;
- tagContainer.innerHTML = '';
+ const subjContainer = document.getElementById('myLibSubjectDrawerFilters');
+ if (subjContainer) {
+   const subjCount = new Map();
+   myOwnedBooks.forEach(b => {
+     parseSubjectList(b.subject).forEach(s => subjCount.set(s, (subjCount.get(s) || 0) + 1));
+   });
+   const topSubjs = Array.from(subjCount.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+   subjContainer.innerHTML = '';
 
- const allBtn = document.createElement('button');
- allBtn.type = 'button';
- allBtn.className = `ridi-chip ${myLibSelectedTags.length === 0 ? 'active' : ''}`;
- allBtn.textContent = '전체';
- allBtn.addEventListener('click', () => setMyLibTagFilter(''));
- tagContainer.appendChild(allBtn);
+   const allSubjBtn = document.createElement('button');
+   allSubjBtn.type = 'button';
+   allSubjBtn.className = `ridi-chip ${(!myLibSelectedSubject || myLibSelectedSubject === 'all') ? 'active' : ''}`;
+   allSubjBtn.textContent = '전체';
+   allSubjBtn.addEventListener('click', () => { setMyLibSubjectFilter('all'); renderMyLibFilterDrawerChips(); });
+   subjContainer.appendChild(allSubjBtn);
 
- allTopTags.forEach(([tag, cnt]) => {
- const btn = document.createElement('button');
- btn.type = 'button';
- btn.className = `ridi-chip ${myLibSelectedTags.includes(tag) ? 'active' : ''}`;
- btn.textContent = `#${tag} (${cnt})`;
- btn.addEventListener('click', () => setMyLibTagFilter(tag));
- tagContainer.appendChild(btn);
- });
+   topSubjs.forEach(([subj, cnt]) => {
+     const btn = document.createElement('button');
+     btn.type = 'button';
+     btn.className = `ridi-chip ${myLibSelectedSubject === subj ? 'active' : ''}`;
+     btn.textContent = `${subj} (${cnt})`;
+     btn.addEventListener('click', () => { setMyLibSubjectFilter(subj); renderMyLibFilterDrawerChips(); });
+     subjContainer.appendChild(btn);
+   });
+ }
 
  // 대여처 필터 채우기 (로고 + 도서관명 한 줄)
  const srcContainer = document.getElementById('myLibSourceFilters');
@@ -504,7 +510,7 @@ function handleMyLibSearchInput() {
  }
  if (myLibFormatFilter !== 'all') {
  const fmtVal = myLibFormatFilter;
- chips.push({ label: fmtVal === 'paper' ? '종이책' : 'e-book', onClick: () => toggleMyLibFormatFilter(fmtVal) });
+ chips.push({ label: fmtVal === 'paper' ? '종이책' : 'eBook', onClick: () => toggleMyLibFormatFilter(fmtVal) });
  }
  myLibReadingStatuses.forEach(stVal => {
  chips.push({ label: stVal, onClick: () => toggleMyLibReadingStatusFilter(stVal) });
@@ -563,7 +569,7 @@ function handleMyLibSearchInput() {
  myLibRatingFilter = 'all';
  myLibSelectedTags = [];
  myLibSelectedSources = [];
- } else if (status === 'e-book') {
+ } else if (status === 'eBook') {
  myLibDuplicatesMode = false;
  myLibOwnershipFilter = 'all';
  myLibFormatFilter = 'ebook';
@@ -700,7 +706,7 @@ function handleMyLibSearchInput() {
    if (!bar || !btn) return;
    bar.classList.toggle('is-expanded', myLibSubjectExpanded);
    const cnt = bar.querySelectorAll('.bm-tag-filter-chip').length;
-   const show = myLibSubjectExpanded || cnt >= 4 || bar.scrollWidth > bar.clientWidth + 4;
+   const show = cnt >= 3 || bar.scrollWidth > bar.clientWidth + 4;
    btn.classList.toggle('hidden', !show);
    btn.setAttribute('aria-expanded', myLibSubjectExpanded ? 'true' : 'false');
    btn.textContent = myLibSubjectExpanded ? '접기 ▴' : '전체보기 ▾';
@@ -989,7 +995,7 @@ function handleMyLibSearchInput() {
  </div>
  </div>
  <div class="mylib-item-badges">
- ${ebook ? '<span class="mylib-badge ebook">e-book</span>' : ''}
+ ${ebook ? '<span class="mylib-badge ebook">eBook</span>' : ''}
  ${formatSeriesBadgeText(b) ? `<span class="mylib-badge series">${escapeHtml(formatSeriesBadgeText(b))}</span>` : ''}
  ${b.isbn ? `<span class="mylib-badge">ISBN ${escapeHtml(b.isbn)}</span>` : ''}
  </div>
@@ -1126,27 +1132,22 @@ function handleMyLibSearchInput() {
 
  function positionQuickPopover(anchorEl) {
    const menu = document.getElementById('quickPopoverMenu');
-   if (!menu || !anchorEl) return;
-   const rect = anchorEl.getBoundingClientRect();
-   menu.style.visibility = 'hidden';
-   menu.classList.remove('hidden');
-   const mw = menu.offsetWidth || 200;
-   const mh = menu.offsetHeight || 140;
-   let left = rect.right - mw;
-   if (left < 10) left = 10;
-   if (left + mw > window.innerWidth - 10) left = window.innerWidth - mw - 10;
-   let top = rect.bottom + 6;
-   if (top + mh > window.innerHeight - 12) {
-     top = Math.max(10, rect.top - mh - 6);
+   if (!menu) return;
+   if (!menu.querySelector('.bottom-sheet-handle')) {
+     const handle = document.createElement('div');
+     handle.className = 'bottom-sheet-handle';
+     menu.insertBefore(handle, menu.firstChild);
    }
-   menu.style.left = left + 'px';
-   menu.style.top = top + 'px';
+   menu.style.left = '';
+   menu.style.top = '';
    menu.style.visibility = 'visible';
+   menu.classList.remove('hidden');
+   requestAnimationFrame(() => menu.classList.add('open'));
  }
 
  function closeQuickPopover() {
    document.getElementById('quickPopoverBackdrop')?.classList.add('hidden');
-   document.getElementById('quickPopoverMenu')?.classList.add('hidden');
+   const qm = document.getElementById('quickPopoverMenu'); if (qm) { qm.classList.remove('open'); qm.classList.add('hidden'); }
  }
 
 
@@ -1180,7 +1181,7 @@ function searchOwnedBookByIndex(idx) {
   const curOwn = isOwnedSold(b) ? 'sold' : (isOwnedReturned(b) ? 'returned' : (isOwnedBorrowed(b) ? 'borrowed' : 'owned'));
   const ownItems = [
     { key: 'owned', label: '소장', actCls: 'active-own' },
-    { key: 'borrowed', label: '대여중', actCls: 'active-borrow' },
+    { key: 'borrowed', label: '대여 중', actCls: 'active-borrow' },
     { key: 'returned', label: '반납', actCls: 'active-warn' },
     { key: 'sold', label: '판매', actCls: 'active-warn' }
   ];
@@ -1200,17 +1201,17 @@ function searchOwnedBookByIndex(idx) {
 
     </div>
     <div class="quick-popover-divider"></div>
-    <div class="quick-popover-section-label">독서상태</div>
+    <div class="quick-popover-section-label">독서 상태</div>
     <div class="quick-popover-status-grid">${statusBtns}</div>
-    <div class="quick-popover-section-label" style="margin-top:2px;">소장 상태</div>
+    <div class="quick-popover-section-label" style="margin-top:4px;">소장 상태</div>
     <div class="quick-popover-status-grid">${ownBtns}</div>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); quickDeleteOwnedByIndex(${idx});">
-      <span>서재에서 삭제</span>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openOwnedEditModalByIndex(${idx});">
+      <span>내 서재 수정</span>
     </button>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openOwnedEditModalByIndex(${idx});">
-      <span>수정</span>
+    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); quickDeleteOwnedByIndex(${idx});">
+      <span>내 서재에서 삭제</span>
     </button>
   `;
   backdrop.classList.remove('hidden');
@@ -1583,6 +1584,8 @@ async function quickChangeOwnedStatus(idx, newStatus) {
    if (fab) fab.classList.toggle('hidden', myLibMultiSelectMode);
    if (!bar) return;
    bar.classList.toggle('hidden', !myLibMultiSelectMode);
+   const topBar = document.getElementById('myLibMultiSelectTopBar');
+   if (topBar) topBar.classList.toggle('hidden', !myLibMultiSelectMode);
    if (cntEl) cntEl.textContent = `${myLibSelectedRows.size}권 선택됨`;
    if (allBtn) {
      const candidates = getMultiSelectCandidateBooks();
@@ -1841,7 +1844,7 @@ async function quickChangeOwnedStatus(idx, newStatus) {
 
  document.getElementById('ownedEditModalTitle').innerText =
  ctx.fromBookmarkIsbn ? '북마크 → 내 서재로 옮기기' :
- (ctx.mode === 'edit' ? '내 서재 기록 수정' : '내 서재에 새 책 추가');
+ (ctx.mode === 'edit' ? '내 서재 수정' : '내 서재에 새 책 추가');
 
  const checkRow = document.getElementById('removeBookmarkCheckRow');
  if (ctx.fromBookmarkIsbn) {
@@ -2035,8 +2038,8 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  });
  }
 
- const EBOOK_OWNED_SOURCES = ['교보e-book', '알라딘e-book', '리디북스', '북이오', '구글플레이북'];
- const EBOOK_BORROW_SOURCES = ['밀리의서재', '알라딘e-book', '알라딘전자도서관', '교보전자도서관', '예스24전자도서관', '이씨오도서관', '서울도서관통합전자책', '부커스', '북큐브', '에피루스'];
+ const EBOOK_OWNED_SOURCES = ['교보eBook', '알라딘eBook', '리디북스', '북이오', '구글플레이북'];
+ const EBOOK_BORROW_SOURCES = ['밀리의서재', '알라딘eBook', '알라딘전자도서관', '교보전자도서관', '예스24전자도서관', '이씨오도서관', '서울도서관통합전자책', '부커스', '북큐브', '에피루스'];
  const OFFLINE_BORROW_SOURCES = ['남산도서관', '청파도서관', '꿈나무도서관', '이화여대도서관'];
 
  function makeAppBadgeSvg(bg, fg, text, sub = '') {
@@ -2049,8 +2052,8 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  }
 
  const SOURCE_APP_META = {
- '교보e-book': { short: '교보e-book', icon: EMBEDDED_ICONS.kyoboebook },
- '알라딘e-book': { short: '알라딘e-book', icon: EMBEDDED_ICONS.aladinebook },
+ '교보eBook': { short: '교보eBook', icon: EMBEDDED_ICONS.kyoboebook },
+ '알라딘eBook': { short: '알라딘eBook', icon: EMBEDDED_ICONS.aladinebook },
  '리디북스': { short: '리디북스', icon: EMBEDDED_ICONS.ridibooks },
  '북이오': { short: '북이오', icon: EMBEDDED_ICONS.bookio },
  '구글플레이북': { short: '구글플레이북', icon: EMBEDDED_ICONS.googleplaybook },
@@ -2174,7 +2177,7 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  if (!field) return;
  const finishVal = (document.getElementById('ownedInputFinishDate')?.value || '').trim();
  const sourceVal = (document.getElementById('ownedInputSource')?.value || '').trim();
- // 완독일이 적혀있으면 숨김 / 오프라인 대여 또는 e-book 대여(알라딘)일 때 표시
+ // 완독일이 적혀있으면 숨김 / 오프라인 대여 또는 eBook 대여(알라딘)일 때 표시
  const showDue = selectedOwnedIsBorrowed && !selectedOwnedIsSold && !finishVal && (!selectedOwnedIsEbook || sourceVal.includes('알라딘'));
  field.classList.toggle('hidden', !showDue);
  }
@@ -2715,7 +2718,7 @@ function toggleOwnedPlotExpand() {
  let badgeHtml = '';
  if (ownedMatch) {
  const eb = isOwnedEbook(ownedMatch.owned);
- badgeHtml = `<span class="cover-badge ${eb ? 'ebook' : 'owned'}" style="font-size:9px; padding:1px 4px;">${eb ? 'e-book' : '내 서재'}</span>`;
+ badgeHtml = `<span class="cover-badge ${eb ? 'ebook' : 'owned'}" style="font-size:9px; padding:1px 4px;">${eb ? 'eBook' : '내 서재'}</span>`;
  }
  return `
  <div class="owned-author-other-card" onclick="openModalAuthorOtherBook(${idx})" title="${escapeHtml(b.title)}">
@@ -3239,7 +3242,7 @@ function toggleOwnedPlotExpand() {
  const sd = isOwnedSold(ownedMatch.owned);
  if (sd) badgeHtml = '<span class="cover-badge sold" style="font-size:9px; padding:1px 4px;">판매</span>';
  else if (br) badgeHtml = '<span class="cover-badge borrowed" style="font-size:9px; padding:1px 4px;">대여</span>';
- else badgeHtml = `<span class="cover-badge ${eb ? 'ebook' : 'owned'}" style="font-size:9px; padding:1px 4px;">${eb ? 'e-book' : '내 서재'}</span>`;
+ else badgeHtml = `<span class="cover-badge ${eb ? 'ebook' : 'owned'}" style="font-size:9px; padding:1px 4px;">${eb ? 'eBook' : '내 서재'}</span>`;
  }
  return `
  <div class="owned-cand-card" onclick="applyOwnedBookCandidate(${idx})" title="${escapeHtml(b.title)}">
@@ -3310,7 +3313,7 @@ function toggleOwnedPlotExpand() {
  if (!cleaned) return;
  if (isEbookTagToken(cleaned)) {
  setOwnedEbookToggle(true);
- showToast('e-book 여부는 상단 e-book 토글로 설정했어요.');
+ showToast('eBook 여부는 상단 eBook 토글로 설정했어요.');
  return;
  }
  if (!ownedEditTagsList.includes(cleaned)) {
@@ -3947,4 +3950,142 @@ async function applyCustomBookCoverUrl() {
   saveBookCoverCache(normalizeIsbn(document.getElementById('ownedInputIsbn')?.value) || normalizeBookTitle(document.getElementById('ownedInputTitle')?.value), finalCoverUrl);
   showToast('표지를 변경했습니다. 저장을 눌러 반영해 주세요.', 'success');
   closeBookCoverModal();
+}
+
+/* =========================================================
+ * v200: 공용 주제 전체보기 바텀시트 · 공용 일괄 수정 바텀시트
+ * ========================================================= */
+let _activeSubjectSheetMode = 'library';
+function openSubjectSheet(mode) {
+  _activeSubjectSheetMode = mode === 'bookmark' ? 'bookmark' : 'library';
+  const overlay = document.getElementById('subjectSheetOverlay');
+  const titleEl = document.getElementById('subjectSheetTitle');
+  const listEl = document.getElementById('subjectSheetList');
+  if (!overlay || !listEl) return;
+
+  if (titleEl) titleEl.textContent = _activeSubjectSheetMode === 'bookmark' ? '북마크 주제 전체보기' : '내 서재 주제 전체보기';
+
+  const freq = new Map();
+  let activeVal = 'all';
+  let totalCount = 0;
+
+  if (_activeSubjectSheetMode === 'bookmark') {
+    const bms = typeof getBookmarks === 'function' ? getBookmarks() : [];
+    totalCount = bms.length;
+    activeVal = typeof bmActiveTagFilter !== 'undefined' ? bmActiveTagFilter : 'all';
+    bms.forEach(b => {
+      const list = typeof parseBookmarkSubjects === 'function' ? parseBookmarkSubjects(b.subject) : [];
+      list.forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+    });
+  } else {
+    totalCount = myOwnedBooks.length;
+    activeVal = myLibSelectedSubject || 'all';
+    myOwnedBooks.forEach(b => {
+      parseSubjectList(b.subject).forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+    });
+  }
+
+  const sorted = Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+  let html = `<button type="button" class="subject-sheet-chip ${activeVal === 'all' ? 'active' : ''}" onclick="selectSubjectFromSheet('all')">전체 <span class="subject-sheet-cnt">${totalCount}</span></button>`;
+  sorted.forEach(([subj, cnt]) => {
+    const safe = escapeHtml(subj).replace(/'/g, "\\'");
+    html += `<button type="button" class="subject-sheet-chip ${activeVal === subj ? 'active' : ''}" onclick="selectSubjectFromSheet('${safe}')">${escapeHtml(subj)} <span class="subject-sheet-cnt">${cnt}</span></button>`;
+  });
+  listEl.innerHTML = html;
+  overlay.classList.add('open');
+  refreshIcons(overlay);
+}
+
+function selectSubjectFromSheet(subj) {
+  closeSubjectSheet();
+  if (_activeSubjectSheetMode === 'bookmark') {
+    if (typeof selectBookmarkTagFilter === 'function') selectBookmarkTagFilter(subj);
+  } else {
+    setMyLibSubjectFilter(subj);
+  }
+}
+
+function closeSubjectSheet() {
+  document.getElementById('subjectSheetOverlay')?.classList.remove('open');
+}
+
+let _activeBatchEditMode = 'library';
+function openBatchEditSheet(mode) {
+  _activeBatchEditMode = mode === 'bookmark' ? 'bookmark' : 'library';
+  const overlay = document.getElementById('batchEditSheetOverlay');
+  const titleEl = document.getElementById('batchEditSheetTitle');
+  const hintEl = document.getElementById('batchEditSheetHint');
+  if (!overlay) return;
+
+  const count = _activeBatchEditMode === 'bookmark'
+    ? (typeof bmSelectedIsbns !== 'undefined' ? bmSelectedIsbns.size : 0)
+    : myLibSelectedRows.size;
+  if (count === 0) {
+    showToast('수정할 책을 먼저 선택해 주세요.');
+    return;
+  }
+
+  resetBatchEditState();
+  batchEditState.subject = '';
+  const subjInp = document.getElementById('batchSubjectInput');
+  if (subjInp) subjInp.value = '';
+  const tagInp = document.getElementById('batchTagsInput');
+  if (tagInp) tagInp.value = '';
+
+  overlay.querySelectorAll('.batch-lib-only').forEach(el => {
+    el.classList.toggle('hidden', _activeBatchEditMode === 'bookmark');
+  });
+  if (_activeBatchEditMode === 'library' && typeof renderBatchEditPanelUI === 'function') {
+    renderBatchEditPanelUI();
+  }
+  if (titleEl) titleEl.textContent = `선택한 책 ${count}권 일괄 수정`;
+  if (hintEl) hintEl.textContent = _activeBatchEditMode === 'bookmark' ? '추가할 주제나 태그를 입력하세요' : '변경할 항목만 선택하세요';
+  overlay.classList.add('open');
+  refreshIcons(overlay);
+}
+
+function closeBatchEditSheet() {
+  document.getElementById('batchEditSheetOverlay')?.classList.remove('open');
+}
+
+async function applyActiveBatchEdit() {
+  if (_activeBatchEditMode === 'bookmark') {
+    const subj = (document.getElementById('batchSubjectInput')?.value || '').trim();
+    const tags = (document.getElementById('batchTagsInput')?.value || '').trim();
+    closeBatchEditSheet();
+    if (typeof batchUpdateSelectedBookmarks === 'function') {
+      await batchUpdateSelectedBookmarks(subj, tags);
+    }
+    return;
+  }
+  const addSubj = (document.getElementById('batchSubjectInput')?.value || '').trim();
+  if (addSubj) {
+    const subjs = addSubj.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
+    const targets = myOwnedBooks.filter(b => myLibSelectedRows.has(b.row));
+    targets.forEach(b => {
+      const merged = Array.from(new Set(parseSubjectList(b.subject).concat(subjs)));
+      b.subject = merged.join(', ');
+    });
+  }
+  closeBatchEditSheet();
+  if (typeof applyBatchEditChanges === 'function') {
+    await applyBatchEditChanges();
+  }
+}
+
+const _origOpenBookCoverModal = typeof openBookCoverModal === 'function' ? openBookCoverModal : null;
+if (_origOpenBookCoverModal) {
+  openBookCoverModal = function(...args) {
+    const res = _origOpenBookCoverModal.apply(this, args);
+    if (typeof pushModalHistory === 'function') pushModalHistory('bookCover');
+    return res;
+  };
+}
+const _origCloseBookCoverModal = typeof closeBookCoverModal === 'function' ? closeBookCoverModal : null;
+if (_origCloseBookCoverModal) {
+  closeBookCoverModal = function(...args) {
+    const res = _origCloseBookCoverModal.apply(this, args);
+    if (typeof popModalHistory === 'function') popModalHistory('bookCover');
+    return res;
+  };
 }

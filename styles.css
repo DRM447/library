@@ -5190,3 +5190,252 @@ body.quick-sites-open .barcode-corner {
   color: #ffffff !important;
   transform: rotate(45deg);
 }
+
+
+/* =========================================================
+ * v187 북마크 탭 반응형 가로스크롤 방지 · 카드 인터랙션 세분화
+ * ========================================================= */
+.app-tab-bookmark {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+.app-tab-view .bookmark-modal-box {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.bm-toolbar,
+.bm-search-wrap,
+.bm-tag-filter-bar,
+.bm-count-sort-bar {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.bm-toolbar {
+  overflow: hidden;
+}
+.bookmark-modal-content.bm-card-list {
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (min-width: 720px) {
+  .bookmark-modal-content.bm-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+.bm-card-item {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: default;
+}
+.bm-card-cover-wrap {
+  cursor: pointer;
+}
+.bm-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.bm-card-title {
+  cursor: pointer;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.bm-card-title:hover {
+  color: var(--primary);
+}
+.bm-card-search-btn {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin-top: -1px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.bm-card-search-btn:hover {
+  color: #475569;
+  background: #f1f5f9;
+}
+.bm-card-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.bm-card-author-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+.bm-card-author-btn:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.bm-card-year-sep {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.bm-card-desc {
+  cursor: pointer;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.bm-card-desc.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.bm-card-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.bm-card-aladin-btn {
+  width: 24px;
+  height: 24px;
+}
+.bm-card-aladin-btn img {
+  width: 15px;
+  height: 15px;
+}
+.author-card-avatar-wrap.is-searchable {
+  cursor: pointer;
+}
+
+
+/* =========================================================
+ * v191 전체 탭 공통 디자인 시스템 통일 (홈 · 관심 작가 · 북마크 · 내 서재)
+ * ========================================================= */
+:root {
+  --app-card-radius: 14px;
+  --app-card-pad: 12px;
+  --app-card-border: 1px solid var(--border);
+  --app-card-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  --app-card-hover-border: #b8c9d9;
+  --app-card-hover-shadow: 0 4px 14px rgba(74, 98, 120, 0.1);
+  --app-thumb-w: 60px;
+}
+
+.app-tab-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bg);
+  padding: 4px 0 6px 0;
+}
+.app-tab-count-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  padding: 2px 2px 4px 2px;
+  font-size: 12px;
+  color: var(--sec-text);
+  font-weight: 600;
+}
+.app-tab-result-info {
+  font-size: 12px;
+  color: var(--sec-text);
+  font-weight: 600;
+}
+.authors-search-bar {
+  margin-bottom: 6px !important;
+}
+
+.mylib-item,
+.bm-card-item,
+.author-profile-card {
+  border-radius: var(--app-card-radius) !important;
+  padding: var(--app-card-pad) !important;
+  border: var(--app-card-border) !important;
+  box-shadow: var(--app-card-shadow) !important;
+  background: #ffffff !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.mylib-item:hover,
+.bm-card-item:hover,
+.author-profile-card:hover {
+  border-color: var(--app-card-hover-border) !important;
+  box-shadow: var(--app-card-hover-shadow) !important;
+}
+
+.mylib-thumb-col,
+.mylib-item-thumb-wrap,
+.bm-card-cover-wrap {
+  width: var(--app-thumb-w) !important;
+  min-width: var(--app-thumb-w) !important;
+  border-radius: 8px !important;
+}
+
+.mylib-tag-filter-btn {
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.mylib-tag-filter-btn:hover {
+  background: #4A6278 !important;
+  border-color: #4A6278 !important;
+  color: #ffffff !important;
+}
+
+.app-tab-authors {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+.authors-profile-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px !important;
+}
+@media (min-width: 720px) {
+  .authors-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+}
+
+.home-dashboard .card {
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+}

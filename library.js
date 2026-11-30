@@ -314,7 +314,7 @@ function openMyLibraryModal(openSetup = false, initialStatus = null, _fromTab = 
  closeQuickPopover();
  closeMyLibManageSheet();
  if (myLibMultiSelectMode) {
-   exitMyLibMultiSelectMode();
+   exitMyLibMultiSelectMode(true);
  }
  resetMyLibFiltersAndSearch();
  document.getElementById('myLibModalOverlay').classList.remove('open');
@@ -1019,7 +1019,7 @@ function searchOwnedBookByIndex(idx) {
         <p class="quick-popover-book-title">${escapeHtml(formatOwnedTitle(b))}</p>
         <p class="quick-popover-book-author">${escapeHtml(formatAuthorText(b.author))}</p>
       </div>
-      <button type="button" class="quick-popover-search-btn" onclick="closeQuickPopover(); searchOwnedBookByIndex(${idx});" title="도서 통합검색" aria-label="도서 통합검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+
     </div>
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openOwnedEditModalByIndex(${idx});">
@@ -1381,15 +1381,17 @@ async function quickChangeOwnedStatus(idx, newStatus) {
    batchEditState.open = false;
    resetBatchEditState();
    if (initialRow !== undefined && initialRow !== null) myLibSelectedRows.add(initialRow);
+   if (typeof pushModalHistory === 'function') pushModalHistory('myLibMultiSelect');
    updateMyLibMultiSelectBar();
    renderMyLibraryList(false);
  }
 
- function exitMyLibMultiSelectMode() {
+ function exitMyLibMultiSelectMode(skipHistoryBack = false) {
    myLibMultiSelectMode = false;
    myLibSelectedRows.clear();
    batchEditState.open = false;
    resetBatchEditState();
+   if (typeof popModalHistory === 'function') popModalHistory('myLibMultiSelect', skipHistoryBack);
    updateMyLibMultiSelectBar();
    renderMyLibraryList(false);
  }

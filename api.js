@@ -1883,7 +1883,10 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
     : '';
   const dueBadgeHtml = getDueDateBadgeHtml(b);
   const tagBadges = formatBadgeHtml + sourceBadgeHtml + dueBadgeHtml + rawTags.slice(0, 3)
-    .map(t => `<span class="mylib-badge">#${escapeHtml(t)}</span>`).join('');
+    .map(t => {
+      const safeTag = escapeHtml(t).replace(/'/g, "\'");
+      return `<button type="button" class="mylib-badge mylib-tag-filter-btn" onclick="event.stopPropagation(); if(!myLibMultiSelectMode) setMyLibTagFilter('${safeTag}');" title="#${escapeHtml(t)} 태그 필터">#${escapeHtml(t)}</button>`;
+    }).join('');
 
   const thumbUrl = getOwnedBookThumbUrl(b, listCoverCache);
   const ownObiHtml = getCoverOwnershipObiHtml(b);

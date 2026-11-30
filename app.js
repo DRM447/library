@@ -42,6 +42,8 @@ refreshIcons();
  else if (topModal === 'ownedEdit') closeOwnedEditModal();
  else if (topModal === 'ratingBreakdown') closeRatingBreakdownModal();
  else if (topModal === 'memo') closeMemoModal();
+ else if (topModal === 'bmMultiSelect') exitBookmarkMultiSelectMode();
+ else if (topModal === 'myLibMultiSelect') exitMyLibMultiSelectMode();
  else if (topModal === 'myLib') closeMyLibraryModal();
  else if (topModal === 'bookmark') closeBookmarkModal();
  return true;
@@ -300,10 +302,10 @@ function switchAppTab(tab, opts = {}) {
 
   // 다른 탭으로 이동할 때 멀티 선택 모드 정리
   if (target !== 'library' && typeof myLibMultiSelectMode !== 'undefined' && myLibMultiSelectMode) {
-    exitMyLibMultiSelectMode();
+    exitMyLibMultiSelectMode(true);
   }
   if (target !== 'bookmark' && typeof bmMultiSelectMode !== 'undefined' && bmMultiSelectMode) {
-    exitBookmarkMultiSelectMode();
+    exitBookmarkMultiSelectMode(true);
   }
 
   const prevTab = typeof currentAppTab !== 'undefined' ? currentAppTab : 'home';

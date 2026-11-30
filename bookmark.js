@@ -630,9 +630,7 @@ function getBookmarks() {
  function closeBookmarkModal() {
   closeQuickPopover();
   if (bmMultiSelectMode) {
-    bmMultiSelectMode = false;
-    bmSelectedIsbns.clear();
-    updateBookmarkMultiSelectBar();
+    exitBookmarkMultiSelectMode(true);
   }
   document.getElementById('bookmarkModal')?.classList.remove('open');
   if (typeof switchAppTab === 'function' && currentAppTab === 'bookmark') {
@@ -719,8 +717,7 @@ function getBookmarks() {
 
  function openMemoModal(target) {
  activeMemoTarget = target;
- const hasMemoOrTag = !!((target.memo && target.memo.trim()) || (target.tags && target.tags.trim()));
- document.getElementById('memoModalTitle').innerText = (target.isNewBookmark || !hasMemoOrTag) ? '태그 · 메모 추가' : '태그 · 메모 수정';
+ document.getElementById('memoModalTitle').innerText = target.isNewBookmark ? '북마크 저장' : '수정';
  document.getElementById('memoModalBookName').innerText = target.title;
  document.getElementById('memoTextarea').value = target.memo || '';
  bmModalTagList = parseBookmarkTags(target.tags || '');
@@ -890,13 +887,15 @@ function enterBookmarkMultiSelectMode(initialIsbn) {
   bmMultiSelectMode = true;
   bmSelectedIsbns.clear();
   if (initialIsbn) bmSelectedIsbns.add(String(initialIsbn));
+  if (typeof pushModalHistory === 'function') pushModalHistory('bmMultiSelect');
   updateBookmarkMultiSelectBar();
   loadBookmarks(false);
 }
 
-function exitBookmarkMultiSelectMode() {
+function exitBookmarkMultiSelectMode(skipHistoryBack = false) {
   bmMultiSelectMode = false;
   bmSelectedIsbns.clear();
+  if (typeof popModalHistory === 'function') popModalHistory('bmMultiSelect', skipHistoryBack);
   updateBookmarkMultiSelectBar();
   loadBookmarks(false);
 }
@@ -967,9 +966,15 @@ function restoreDeletedBookmarks(items) {
 function searchBookmarkByIsbn(isbn) {
   const b = getBookmarks().find(x => String(x.isbn) === String(isbn));
   if (!b) return;
+  closeQuickPopover();
   const cleanTitle = String(b.title || '').split(' =')[0].split(':')[0].trim();
-  closeBookmarkModal();
-  document.getElementById('searchInput').value = cleanTitle;
+  if (typeof switchAppTab === 'function') {
+    switchAppTab('search', { skipFocus: true, keepScroll: true });
+  } else {
+    closeBookmarkModal();
+  }
+  const inp = document.getElementById('searchInput');
+  if (inp) inp.value = cleanTitle;
   executeSearch(cleanTitle);
 }
 
@@ -995,11 +1000,11 @@ function openBookmarkMorePopover(ev, isbn, hasOwned) {
         <p class="quick-popover-book-title">${escapeHtml(b.title)}</p>
         <p class="quick-popover-book-author">${escapeHtml(formatAuthorText(b.author))}</p>
       </div>
-      <button type="button" class="quick-popover-search-btn" onclick="closeQuickPopover(); searchBookmarkByIsbn('${safeIsbn}');" title="도서 통합검색" aria-label="도서 통합검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+
     </div>
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openMemoModalForIsbn('${safeIsbn}');">
-      <span>${(b.memo && b.memo.trim()) || (b.tags && b.tags.trim()) ? '태그 · 메모 수정' : '태그 · 메모 추가'}</span>
+      <span>수정</span>
     </button>
     ${!hasOwned ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); moveBookmarkToLibraryByIsbn('${safeIsbn}');">
       <span>내 서재에 추가</span>
@@ -1110,9 +1115,11 @@ function loadBookmarks(shouldEnrich = true) {
     const ownedMatch = findOwnedMatch(book);
     const tList = parseBookmarkTags(book.tags);
     const authorText = formatAuthorText(book.author);
+    const primaryAuthor = String(book.author || '').split(/[,;·/]/)[0]
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
+      .replace(/(지은이|저자|지음|글|그림|옮김|옮긴이)\s*[:：]?/g, '')
+      .trim() || String(book.author || '').trim();
     const pubYearStr = String(book.pubYear || '').trim();
-    const subParts = [authorText];
-    if (pubYearStr) subParts.push(formatPubYearText(pubYearStr));
     const descText = stripHtmlText(book.description || '');
 
     const item = document.createElement('div');
@@ -1128,11 +1135,26 @@ function loadBookmarks(shouldEnrich = true) {
       ? `<span class="cover-badge ${isOwnedEbook(ownedMatch.owned) ? 'ebook' : 'owned'}">${isOwnedEbook(ownedMatch.owned) ? 'e-book' : '내 서재'}</span>`
       : '';
     const checkHtml = bmMultiSelectMode ? `<span class="bm-select-check">✓</span>` : '';
+    const cleanIsbnForAladin = normalizeIsbn(isbnStr);
+    const aladinTitleQ = String(book.title || '').split(' =')[0].split(':')[0].trim() || String(book.title || '');
+    const aladinHref = (cleanIsbnForAladin.length === 10 || cleanIsbnForAladin.length === 13)
+      ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(cleanIsbnForAladin)}`
+      : `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(aladinTitleQ)}&SearchTarget=All&start=h_keyword`;
+    const aladinIconSrc = (typeof EMBEDDED_ICONS !== 'undefined' && EMBEDDED_ICONS.aladin) ? EMBEDDED_ICONS.aladin : '';
+    const aladinBtnHtml = (!bmMultiSelectMode && aladinIconSrc)
+      ? `<a href="${escapeHtml(aladinHref)}" target="_blank" rel="noopener" class="owned-title-store-icon bm-card-aladin-btn" onclick="event.stopPropagation()" title="알라딘에서 보기" aria-label="알라딘에서 보기"><img src="${escapeHtml(aladinIconSrc)}" alt="알라딘"></a>`
+      : '';
     const moreBtnHtml = !bmMultiSelectMode
       ? `<button type="button" class="mylib-card-more-btn bm-card-more-btn" title="북마크 메뉴" aria-label="북마크 메뉴">${MORE_ICON_SVG_16}</button>`
       : '';
+    const authorHtml = primaryAuthor
+      ? `<button type="button" class="bm-card-author-btn" title="${escapeHtml(primaryAuthor)} 저자 검색">${escapeHtml(authorText)}</button>`
+      : `<span>${escapeHtml(authorText)}</span>`;
+    const yearHtml = pubYearStr
+      ? `<span class="bm-card-year-sep"> · ${escapeHtml(formatPubYearText(pubYearStr))}</span>`
+      : '';
     const descHtml = descText
-      ? `<p class="bm-card-desc">${escapeHtml(descText)}</p>`
+      ? `<p class="bm-card-desc" title="터치해서 책 소개 펼치기/접기">${escapeHtml(descText)}</p>`
       : '';
     const memoHtml = (book.memo && book.memo.trim())
       ? `<div class="bm-card-memo">${escapeHtml(book.memo.trim())}</div>`
@@ -1142,7 +1164,7 @@ function loadBookmarks(shouldEnrich = true) {
       : '';
 
     item.innerHTML = `
-      <div class="bm-card-cover-wrap">
+      <div class="bm-card-cover-wrap" title="도서 통합검색">
         ${checkHtml}
         ${ownBadgeHtml}
         <img class="bm-card-cover" src="${escapeHtml(normalizeCoverUrl(book.cover))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=NO_COVER_SVG">
@@ -1151,15 +1173,54 @@ function loadBookmarks(shouldEnrich = true) {
         <div class="bm-card-top">
           <div style="min-width:0; flex:1;">
             <p class="bm-card-title" title="${escapeHtml(book.title || '')}">${escapeHtml(book.title || '')}</p>
-            <p class="bm-card-sub">${escapeHtml(subParts.join(' · '))}</p>
+            <p class="bm-card-sub">${authorHtml}${yearHtml}</p>
           </div>
-          ${moreBtnHtml}
+          <div class="bm-card-top-actions">
+            ${aladinBtnHtml}
+            ${moreBtnHtml}
+          </div>
         </div>
         ${descHtml}
         ${memoHtml}
         ${tagsHtml}
       </div>
     `;
+
+    const coverEl = item.querySelector('.bm-card-cover-wrap');
+    if (coverEl) {
+      coverEl.onclick = (e) => {
+        if (bmMultiSelectMode || bmLongPressTriggered) return;
+        e.stopPropagation();
+        searchBookmarkByIsbn(isbnStr);
+      };
+    }
+
+    const titleEl = item.querySelector('.bm-card-title');
+    if (titleEl) {
+      titleEl.onclick = (e) => {
+        if (bmMultiSelectMode || bmLongPressTriggered) return;
+        e.stopPropagation();
+        searchBookmarkByIsbn(isbnStr);
+      };
+    }
+
+    const authorBtn = item.querySelector('.bm-card-author-btn');
+    if (authorBtn && primaryAuthor) {
+      authorBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (bmMultiSelectMode || bmLongPressTriggered) return;
+        searchFollowedAuthorFromBookmark(primaryAuthor);
+      };
+    }
+
+    const descEl = item.querySelector('.bm-card-desc');
+    if (descEl) {
+      descEl.onclick = (e) => {
+        e.stopPropagation();
+        if (bmMultiSelectMode) return;
+        descEl.classList.toggle('is-expanded');
+      };
+    }
 
     const moreBtn = item.querySelector('.bm-card-more-btn');
     if (moreBtn) {
@@ -1175,24 +1236,21 @@ function loadBookmarks(shouldEnrich = true) {
       };
     });
 
-    // 카드 클릭 시 검색으로 바로 이동 (멀티선택 모드일 때는 선택 토글)
+    // 카드 본체 클릭 시 검색 이동 삭제 -> 멀티선택 모드일 때만 선택 토글
     item.onclick = () => {
       if (bmLongPressTriggered) {
         bmLongPressTriggered = false;
         return;
       }
-      if (bmMultiSelectMode) {
-        if (bmSelectedIsbns.has(isbnStr)) bmSelectedIsbns.delete(isbnStr);
-        else bmSelectedIsbns.add(isbnStr);
-        if (bmSelectedIsbns.size === 0) {
-          exitBookmarkMultiSelectMode();
-          return;
-        }
-        updateBookmarkMultiSelectBar();
-        item.classList.toggle('is-selected', bmSelectedIsbns.has(isbnStr));
+      if (!bmMultiSelectMode) return;
+      if (bmSelectedIsbns.has(isbnStr)) bmSelectedIsbns.delete(isbnStr);
+      else bmSelectedIsbns.add(isbnStr);
+      if (bmSelectedIsbns.size === 0) {
+        exitBookmarkMultiSelectMode();
         return;
       }
-      searchBookmarkByIsbn(isbnStr);
+      updateBookmarkMultiSelectBar();
+      item.classList.toggle('is-selected', bmSelectedIsbns.has(isbnStr));
     };
     container.appendChild(item);
   });
@@ -1885,6 +1943,12 @@ function renderFollowedAuthorsTab(skipFetch = false) {
   const authors = filterKw
     ? allAuthors.filter(a => String(a || '').toLowerCase().includes(filterKw))
     : allAuthors;
+  const infoEl = document.getElementById('authorsResultInfo');
+  if (infoEl) {
+    infoEl.textContent = (authors.length === allAuthors.length)
+      ? `총 ${allAuthors.length}명`
+      : `총 ${allAuthors.length}명 중 ${authors.length}명 표시`;
+  }
 
   if (allAuthors.length === 0) {
     container.innerHTML = `
@@ -1986,7 +2050,7 @@ function renderFollowedAuthorsTab(skipFetch = false) {
     return `
       <article class="author-profile-card">
         <div class="author-card-head">
-          <div class="author-card-avatar-wrap ${isEditing ? 'is-editable' : ''}" ${isEditing ? `onclick="openAuthorPhotoModal('${safe}')" title="${photo ? '사진 교체' : '사진 추가'}"` : ''}>
+          <div class="author-card-avatar-wrap ${isEditing ? 'is-editable' : 'is-searchable'}" ${isEditing ? `onclick="openAuthorPhotoModal('${safe}')" title="${photo ? '사진 교체' : '사진 추가'}"` : `onclick="searchFollowedAuthorFromBookmark('${safe}')" title="${escapeHtml(a)} 도서 통합검색"`}>
             ${avatarHtml}
             ${isEditing ? `<div class="author-avatar-edit-overlay">${photo
               ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span>교체</span>'
@@ -2042,7 +2106,7 @@ function openFollowedAuthorMorePopover(ev, authorName) {
         <p class="quick-popover-book-title">${escapeHtml(authorName)}</p>
         <p class="quick-popover-book-author">관심 작가</p>
       </div>
-      <button type="button" class="quick-popover-search-btn" onclick="closeQuickPopover(); searchFollowedAuthorFromBookmark('${safe}');" title="도서 통합검색" aria-label="도서 통합검색"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+
     </div>
     <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">

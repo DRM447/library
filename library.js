@@ -255,6 +255,7 @@ let myLibScrollIdleTimer = null;
   myLibRatingFilter = 'all';
   myLibSelectedTags = [];
   myLibSelectedSources = [];
+  myLibSelectedSubject = 'all';
   isViewingSkippedDuplicates = false;
   toggleMyLibFilterDrawer(false);
   updateMyLibFilterChipsUI();
@@ -659,6 +660,176 @@ function handleMyLibSearchInput() {
  applyMyLibFilters();
  }
 
+ let myLibSelectedSubject = 'all';
+ let myLibSubjectExpanded = false;
+
+ function parseSubjectList(raw) {
+   return Array.from(new Set(String(raw || '').split(/[,，\n]+/).map(s => s.trim()).filter(Boolean)));
+ }
+
+ function getAllSharedSubjects() {
+   const freq = new Map();
+   (myOwnedBooks || []).forEach(b => {
+     parseSubjectList(b.subject).forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+   });
+   if (typeof safeReadJson === 'function') {
+     safeReadJson('myBookmarks', []).forEach(b => {
+       parseSubjectList(b.subject).forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+     });
+   }
+   return Array.from(freq.entries())
+     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+     .map(([s, cnt]) => ({ name: s, count: cnt }));
+ }
+
+ function setMyLibSubjectFilter(subj) {
+   if (subj !== 'all' && myLibSelectedSubject === subj) myLibSelectedSubject = 'all';
+   else myLibSelectedSubject = subj || 'all';
+   renderMyLibSubjectFilterBar();
+   renderMyLibraryList(true);
+ }
+
+ function toggleMyLibSubjectExpand() {
+   myLibSubjectExpanded = !myLibSubjectExpanded;
+   syncMyLibSubjectExpandBtn();
+ }
+
+ function syncMyLibSubjectExpandBtn() {
+   const bar = document.getElementById('myLibSubjectFilterBar');
+   const btn = document.getElementById('myLibSubjectExpandBtn');
+   if (!bar || !btn) return;
+   bar.classList.toggle('is-expanded', myLibSubjectExpanded);
+   const cnt = bar.querySelectorAll('.bm-tag-filter-chip').length;
+   const show = myLibSubjectExpanded || cnt >= 4 || bar.scrollWidth > bar.clientWidth + 4;
+   btn.classList.toggle('hidden', !show);
+   btn.setAttribute('aria-expanded', myLibSubjectExpanded ? 'true' : 'false');
+   btn.textContent = myLibSubjectExpanded ? '접기 ▴' : '전체보기 ▾';
+ }
+
+ function renderMyLibSubjectFilterBar() {
+   const row = document.getElementById('myLibSubjectFilterRow');
+   const bar = document.getElementById('myLibSubjectFilterBar');
+   if (!row || !bar) return;
+   const freq = new Map();
+   let untagged = 0;
+   myOwnedBooks.forEach(b => {
+     const list = parseSubjectList(b.subject);
+     if (list.length === 0) untagged++;
+     list.forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+   });
+   if (freq.size === 0) {
+     row.classList.add('hidden');
+     return;
+   }
+   row.classList.remove('hidden');
+   if (myLibSelectedSubject !== 'all' && myLibSelectedSubject !== '__untagged__' && !freq.has(myLibSelectedSubject)) {
+     myLibSelectedSubject = 'all';
+   }
+   const sorted = Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+   let html = `<button type="button" class="bm-tag-filter-chip ${myLibSelectedSubject === 'all' ? 'active' : ''}" role="tab" onclick="setMyLibSubjectFilter('all')">전체 <span class="bm-tag-cnt">${myOwnedBooks.length}</span></button>`;
+   sorted.forEach(([s, cnt]) => {
+     const safe = escapeHtml(s).replace(/'/g, "\'");
+     html += `<button type="button" class="bm-tag-filter-chip ${myLibSelectedSubject === s ? 'active' : ''}" role="tab" onclick="setMyLibSubjectFilter('${safe}')">${escapeHtml(s)} <span class="bm-tag-cnt">${cnt}</span></button>`;
+   });
+   if (untagged > 0) {
+     html += `<button type="button" class="bm-tag-filter-chip ${myLibSelectedSubject === '__untagged__' ? 'active' : ''}" role="tab" onclick="setMyLibSubjectFilter('__untagged__')">미분류 <span class="bm-tag-cnt">${untagged}</span></button>`;
+   }
+   bar.innerHTML = html;
+   requestAnimationFrame(syncMyLibSubjectExpandBtn);
+ }
+
+ let ownedEditSubjectsList = [];
+
+ function renderOwnedSubjectPicker() {
+   const selBox = document.getElementById('ownedSelectedSubjects');
+   const listBox = document.getElementById('ownedSubjectPickerList');
+   const inp = document.getElementById('ownedSubjectSearchInput');
+   const addBtn = document.getElementById('ownedSubjectAddBtn');
+   if (!selBox || !listBox) return;
+
+   selBox.classList.toggle('hidden', ownedEditSubjectsList.length === 0);
+   selBox.innerHTML = ownedEditSubjectsList.map((s, idx) =>
+     `<span class="mylib-subject-chip is-selected-chip">${escapeHtml(s)} <button type="button" class="tag-chip-del" aria-label="${escapeHtml(s)} 해제" onclick="removeOwnedEditSubject(${idx})">×</button></span>`
+   ).join('');
+
+   const q = (inp?.value || '').trim();
+   const qLow = q.toLowerCase();
+   const qCompact = qLow.replace(/\s+/g, '');
+   const shared = getAllSharedSubjects().map(x => x.name);
+   ownedEditSubjectsList.forEach(s => { if (!shared.includes(s)) shared.push(s); });
+
+   const filtered = q
+     ? shared.filter(s => {
+         const low = s.toLowerCase();
+         return low.includes(qLow) || (qCompact && low.replace(/\s+/g, '').includes(qCompact));
+       })
+     : shared;
+
+   const unselected = filtered.filter(s => !ownedEditSubjectsList.includes(s));
+   if (unselected.length > 0) {
+     listBox.innerHTML = unselected.map(s => {
+       const safe = escapeHtml(s).replace(/'/g, "\'");
+       return `<button type="button" class="quick-tag-pick" onclick="toggleOwnedEditSubject('${safe}')">${escapeHtml(s)}</button>`;
+     }).join('');
+   } else if (shared.length === 0 && !q) {
+     listBox.innerHTML = '<span class="subject-picker-empty">등록된 주제가 없습니다. 위 입력창에 새 주제를 입력해 보세요.</span>';
+   } else if (q && filtered.length === 0) {
+     listBox.innerHTML = '<span class="subject-picker-empty">일치하는 기존 주제가 없습니다.</span>';
+   } else {
+     listBox.innerHTML = '';
+   }
+
+   if (addBtn) {
+     const exactMatch = shared.some(s => s.toLowerCase().replace(/\s+/g, '') === qCompact);
+     if (q && !exactMatch) {
+       addBtn.textContent = `+ '${q}' 새 주제 추가`;
+       addBtn.classList.remove('hidden');
+     } else {
+       addBtn.classList.add('hidden');
+     }
+   }
+ }
+
+ function toggleOwnedEditSubject(subj) {
+   const clean = String(subj || '').trim();
+   if (!clean) return;
+   if (!ownedEditSubjectsList.includes(clean)) ownedEditSubjectsList.push(clean);
+   const inp = document.getElementById('ownedSubjectSearchInput');
+   if (inp) inp.value = '';
+   renderOwnedSubjectPicker();
+ }
+
+ function removeOwnedEditSubject(idx) {
+   ownedEditSubjectsList.splice(idx, 1);
+   renderOwnedSubjectPicker();
+ }
+
+ function addNewOwnedSubjectFromInput() {
+   const inp = document.getElementById('ownedSubjectSearchInput');
+   const val = (inp?.value || '').trim();
+   if (!val) return;
+   toggleOwnedEditSubject(val);
+ }
+
+ function handleOwnedSubjectEnter() {
+   const inp = document.getElementById('ownedSubjectSearchInput');
+   const q = (inp?.value || '').trim();
+   if (!q) return;
+   const qCompact = q.toLowerCase().replace(/\s+/g, '');
+   const shared = getAllSharedSubjects().map(x => x.name);
+   const exact = shared.find(s => s.toLowerCase().replace(/\s+/g, '') === qCompact);
+   if (exact) {
+     toggleOwnedEditSubject(exact);
+     return;
+   }
+   const partial = shared.filter(s => s.toLowerCase().includes(q.toLowerCase()) && !ownedEditSubjectsList.includes(s));
+   if (partial.length === 1) {
+     toggleOwnedEditSubject(partial[0]);
+     return;
+   }
+   addNewOwnedSubjectFromInput();
+ }
+
  function getFilteredOwnedBooks() {
  const q = (document.getElementById('myLibSearchInput')?.value || '').trim().toLowerCase();
  const qCompact = q.replace(/\s+/g, '');
@@ -690,6 +861,12 @@ function handleMyLibSearchInput() {
  }
  }
 
+ if (myLibSelectedSubject === '__untagged__') {
+ if (parseSubjectList(b.subject).length > 0) return false;
+ } else if (myLibSelectedSubject !== 'all') {
+ if (!parseSubjectList(b.subject).includes(myLibSelectedSubject)) return false;
+ }
+
  if (myLibSelectedTags.length > 0) {
  const tags = String(b.tags || '').split(',').map(t => t.trim());
  const tagMatched = myLibSelectedTags.some(t => tags.includes(t));
@@ -704,7 +881,7 @@ function handleMyLibSearchInput() {
 
 
  if (q) {
- const hay = `${b.title || ''} ${b.author || ''} ${b.translator || ''} ${b.tags || ''} ${b.publisher || ''} ${getOwnedSeries(b)} ${b.vol || ''} ${getOwnedMemo(b)} ${b.isbn || ''} ${b.review || ''} ${getOwnedSource(b)} ${isOwnedSold(b) ? '판매' : ''}`.toLowerCase();
+ const hay = `${b.title || ''} ${b.author || ''} ${b.translator || ''} ${b.subject || ''} ${b.tags || ''} ${b.publisher || ''} ${getOwnedSeries(b)} ${b.vol || ''} ${getOwnedMemo(b)} ${b.isbn || ''} ${b.review || ''} ${getOwnedSource(b)} ${isOwnedSold(b) ? '판매' : ''}`.toLowerCase();
  if (!hay.includes(q) && !(qCompact.length >= 2 && hay.replace(/\s+/g, '').includes(qCompact))) {
  return false;
  }
@@ -756,6 +933,7 @@ function handleMyLibSearchInput() {
  }
 
  function renderMyLibraryList(resetLimit = false) {
+ if (resetLimit) renderMyLibSubjectFilterBar();
  if (resetLimit) { myLibVisibleLimit = 80; lastFilteredOwnedBooks = null; const _lc = document.getElementById('myLibListContainer'); if (_lc) _lc.dataset.renderedCount = '0'; }
  const listEl = document.getElementById('myLibListContainer');
  const infoEl = document.getElementById('myLibResultInfo');
@@ -1676,6 +1854,10 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  document.getElementById('ownedInputTitle').value = b.title || '';
  document.getElementById('ownedInputAuthor').value = b.author || '';
  document.getElementById('ownedInputPublisher').value = b.publisher || '';
+ ownedEditSubjectsList = parseSubjectList(b.subject || '');
+ const subjInp = document.getElementById('ownedSubjectSearchInput');
+ if (subjInp) subjInp.value = '';
+ renderOwnedSubjectPicker();
  setOwnedEditTagsFromString(b.tags || '');
  document.getElementById('ownedInputSeries').value = getOwnedSeries(b);
  document.getElementById('ownedInputVol').value = String(b.vol || '').trim();
@@ -3396,6 +3578,7 @@ function toggleOwnedPlotExpand() {
  title: title.replace(/\s*\(전자책\)\s*/gi, ' ').replace(/\s+/g, ' ').trim(),
  author: document.getElementById('ownedInputAuthor').value.trim(),
  publisher: document.getElementById('ownedInputPublisher').value.trim(),
+ subject: ownedEditSubjectsList.join(', '),
  tags: cleanTags.join(', '),
  isEbook: selectedOwnedIsEbook,
  isSold: selectedOwnedIsSold,

@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=195">
+  <link rel="stylesheet" href="styles.css?v=197">
 </head>
 <body data-tab="home">
 
@@ -466,7 +466,14 @@
       </div>
       <p class="memo-modal-bookname" id="memoModalBookName"></p>
       <div class="bm-memo-tag-section">
-        <label class="form-label" for="bmMemoTagInput" style="margin-bottom:5px;">주제 태그</label>
+        <label class="form-label" for="bmMemoSubjectSearchInput" style="margin-bottom:5px;">주제</label>
+        <div id="bmMemoSelectedSubjects" class="subject-selected-row"></div>
+        <input type="search" id="bmMemoSubjectSearchInput" class="form-input subject-picker-search" autocomplete="off" placeholder="기존 주제 찾기 (없을 때만 아래 버튼으로 추가)" oninput="renderBmSubjectPicker()" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleBmSubjectEnter();}">
+        <div id="bmMemoSubjectPickerList" class="subject-picker-list"></div>
+        <button type="button" id="bmMemoSubjectAddBtn" class="subject-add-new-btn hidden" onclick="addNewBmSubjectFromInput()"></button>
+      </div>
+      <div class="bm-memo-tag-section">
+        <label class="form-label" for="bmMemoTagInput" style="margin-bottom:5px;">태그</label>
         <div id="bmMemoTagChipBox" class="tag-chip-editor" style="min-height:36px; padding:5px 7px;" onclick="document.getElementById('bmMemoTagInput').focus()">
           <input type="text" id="bmMemoTagInput" class="tag-chip-input" placeholder="태그 입력 후 스페이스바/엔터" onkeydown="handleBookmarkTagKeydown(event)" oninput="handleBookmarkTagInput(this)" onblur="commitPendingBookmarkTag()">
         </div>
@@ -528,6 +535,10 @@
         </div>
       </div>
 
+      <div id="myLibSubjectFilterRow" class="bm-tag-filter-row hidden" style="padding:2px 0 4px 0;">
+        <div id="myLibSubjectFilterBar" class="bm-tag-filter-bar" role="tablist" aria-label="내 서재 주제별 분류"></div>
+        <button type="button" id="myLibSubjectExpandBtn" class="bm-tag-expand-btn hidden" onclick="toggleMyLibSubjectExpand()" aria-expanded="false" title="주제 전체보기">전체보기 ▾</button>
+      </div>
       <div id="myLibActiveChipsBar" class="mylib-active-chips hidden"></div>
 
         <div id="myLibFilterDrawer" class="mylib-filter-drawer hidden">
@@ -882,6 +893,15 @@
             <button type="button" class="star-btn" style="font-size:21px;" data-star="5" onclick="selectOwnedRating(5)">♥</button>
           </div>
         </div>
+        <div class="ridi-filter-row" style="align-items:flex-start;">
+          <div class="ridi-filter-label" style="padding-top:11px;">주제</div>
+          <div style="flex:1; min-width:0; padding:7px 9px;">
+            <div id="ownedSelectedSubjects" class="subject-selected-row"></div>
+            <input type="search" id="ownedSubjectSearchInput" class="form-input subject-picker-search" autocomplete="off" style="height:34px; font-size:12.5px;" placeholder="기존 주제 찾기 (없을 때만 아래 버튼으로 추가)" oninput="renderOwnedSubjectPicker()" onkeydown="if(event.key==='Enter'){event.preventDefault(); handleOwnedSubjectEnter();}">
+            <div id="ownedSubjectPickerList" class="subject-picker-list"></div>
+            <button type="button" id="ownedSubjectAddBtn" class="subject-add-new-btn hidden" onclick="addNewOwnedSubjectFromInput()"></button>
+          </div>
+        </div>
         <div class="ridi-filter-row" style="border-bottom:none; align-items:flex-start;">
           <div class="ridi-filter-label" style="padding-top:11px;">태그</div>
           <div style="flex:1; min-width:0; padding:7px 9px;">
@@ -1050,11 +1070,11 @@
   </nav>
 
   <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=195"></script>
-  <script src="api.js?v=195"></script>
-  <script src="library.js?v=195"></script>
-  <script src="search.js?v=195"></script>
-  <script src="bookmark.js?v=195"></script>
-  <script src="app.js?v=195"></script>
+  <script src="icons.js?v=197"></script>
+  <script src="api.js?v=197"></script>
+  <script src="library.js?v=197"></script>
+  <script src="search.js?v=197"></script>
+  <script src="bookmark.js?v=197"></script>
+  <script src="app.js?v=197"></script>
 </body>
 </html>

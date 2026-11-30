@@ -556,6 +556,111 @@
    loadBookmarks(false);
  }
 
+ function parseBookmarkSubjects(raw) {
+   return Array.from(new Set(String(raw || '').split(/[,，\n]+/).map(s => s.trim()).filter(Boolean)));
+ }
+
+ let bmModalSubjectList = [];
+
+ function getBmAvailableSubjects() {
+   if (typeof getAllSharedSubjects === 'function') {
+     return getAllSharedSubjects().map(x => x.name);
+   }
+   const freq = new Map();
+   getBookmarks().forEach(b => parseBookmarkSubjects(b.subject).forEach(s => freq.set(s, (freq.get(s) || 0) + 1)));
+   return Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(([s]) => s);
+ }
+
+ function renderBmSubjectPicker() {
+   const selBox = document.getElementById('bmMemoSelectedSubjects');
+   const listBox = document.getElementById('bmMemoSubjectPickerList');
+   const inp = document.getElementById('bmMemoSubjectSearchInput');
+   const addBtn = document.getElementById('bmMemoSubjectAddBtn');
+   if (!selBox || !listBox) return;
+
+   selBox.classList.toggle('hidden', bmModalSubjectList.length === 0);
+   selBox.innerHTML = bmModalSubjectList.map((s, idx) =>
+     `<span class="bm-card-subject-chip is-selected-chip">${escapeHtml(s)} <button type="button" class="tag-chip-del" aria-label="${escapeHtml(s)} 해제" onclick="removeBmModalSubject(${idx})">×</button></span>`
+   ).join('');
+
+   const q = (inp?.value || '').trim();
+   const qLow = q.toLowerCase();
+   const qCompact = qLow.replace(/\s+/g, '');
+   const shared = getBmAvailableSubjects();
+   bmModalSubjectList.forEach(s => { if (!shared.includes(s)) shared.push(s); });
+
+   const filtered = q
+     ? shared.filter(s => {
+         const low = s.toLowerCase();
+         return low.includes(qLow) || (qCompact && low.replace(/\s+/g, '').includes(qCompact));
+       })
+     : shared;
+
+   const unselected = filtered.filter(s => !bmModalSubjectList.includes(s));
+   if (unselected.length > 0) {
+     listBox.innerHTML = unselected.map(s => {
+       const safe = escapeHtml(s).replace(/'/g, "\'");
+       return `<button type="button" class="quick-tag-pick" onclick="toggleBmModalSubject('${safe}')">${escapeHtml(s)}</button>`;
+     }).join('');
+   } else if (shared.length === 0 && !q) {
+     listBox.innerHTML = '<span class="subject-picker-empty">등록된 주제가 없습니다. 위 입력창에 새 주제를 입력해 보세요.</span>';
+   } else if (q && filtered.length === 0) {
+     listBox.innerHTML = '<span class="subject-picker-empty">일치하는 기존 주제가 없습니다.</span>';
+   } else {
+     listBox.innerHTML = '';
+   }
+
+   if (addBtn) {
+     const exactMatch = shared.some(s => s.toLowerCase().replace(/\s+/g, '') === qCompact);
+     if (q && !exactMatch) {
+       addBtn.textContent = `+ '${q}' 새 주제 추가`;
+       addBtn.classList.remove('hidden');
+     } else {
+       addBtn.classList.add('hidden');
+     }
+   }
+ }
+
+ function toggleBmModalSubject(subj) {
+   const clean = String(subj || '').trim();
+   if (!clean) return;
+   if (!bmModalSubjectList.includes(clean)) bmModalSubjectList.push(clean);
+   const inp = document.getElementById('bmMemoSubjectSearchInput');
+   if (inp) inp.value = '';
+   renderBmSubjectPicker();
+ }
+
+ function removeBmModalSubject(idx) {
+   bmModalSubjectList.splice(idx, 1);
+   renderBmSubjectPicker();
+ }
+
+ function addNewBmSubjectFromInput() {
+   const inp = document.getElementById('bmMemoSubjectSearchInput');
+   const val = (inp?.value || '').trim();
+   if (!val) return;
+   toggleBmModalSubject(val);
+ }
+
+ function handleBmSubjectEnter() {
+   const inp = document.getElementById('bmMemoSubjectSearchInput');
+   const q = (inp?.value || '').trim();
+   if (!q) return;
+   const qCompact = q.toLowerCase().replace(/\s+/g, '');
+   const shared = getBmAvailableSubjects();
+   const exact = shared.find(s => s.toLowerCase().replace(/\s+/g, '') === qCompact);
+   if (exact) {
+     toggleBmModalSubject(exact);
+     return;
+   }
+   const partial = shared.filter(s => s.toLowerCase().includes(q.toLowerCase()) && !bmModalSubjectList.includes(s));
+   if (partial.length === 1) {
+     toggleBmModalSubject(partial[0]);
+     return;
+   }
+   addNewBmSubjectFromInput();
+ }
+
  function renderBookmarkMemoTagChips() {
    const box = document.getElementById('bmMemoTagChipBox');
    const inp = document.getElementById('bmMemoTagInput');
@@ -738,6 +843,10 @@ function getBookmarks() {
  document.getElementById('memoModalTitle').innerText = target.isNewBookmark ? '북마크 저장' : '수정';
  document.getElementById('memoModalBookName').innerText = target.title;
  document.getElementById('memoTextarea').value = target.memo || '';
+ bmModalSubjectList = parseBookmarkSubjects(target.subject || '');
+ const subjInp = document.getElementById('bmMemoSubjectSearchInput');
+ if (subjInp) subjInp.value = '';
+ renderBmSubjectPicker();
  bmModalTagList = parseBookmarkTags(target.tags || '');
  const tagInp = document.getElementById('bmMemoTagInput');
  if (tagInp) tagInp.value = '';
@@ -778,6 +887,7 @@ function getBookmarks() {
  if (!activeMemoTarget) return;
  commitPendingBookmarkTag();
  const memo = document.getElementById('memoTextarea').value.trim();
+ const subjectStr = bmModalSubjectList.join(', ');
  const tagsStr = bmModalTagList.join(', ');
  const targetIsbn = String(activeMemoTarget.isbn);
  const author = activeMemoTarget.author || '';
@@ -792,11 +902,12 @@ function getBookmarks() {
  const idx = bookmarks.findIndex(b => String(b.isbn) === targetIsbn);
 
  if (idx > -1) {
- if (activeMemoTarget.isNewBookmark && !memo && tagsStr === String(bookmarks[idx].tags || '').trim()) {
+ if (activeMemoTarget.isNewBookmark && !memo && !subjectStr && tagsStr === String(bookmarks[idx].tags || '').trim()) {
  closeMemoModal();
  return;
  }
  bookmarks[idx].memo = memo;
+ bookmarks[idx].subject = subjectStr;
  bookmarks[idx].tags = tagsStr;
  if (author) bookmarks[idx].author = author;
  if (pubYear) bookmarks[idx].pubYear = pubYear;
@@ -804,7 +915,7 @@ function getBookmarks() {
  localStorage.setItem('myBookmarks', JSON.stringify(bookmarks));
  loadBookmarks(false);
  refreshCurrentBookBookmarkUI();
- sendSheetPost({ action: 'updateMemo', isbn: targetIsbn, memo: memo, tags: tagsStr, author: author, pubYear: pubYear, description: description }).catch(() => {});
+ sendSheetPost({ action: 'updateMemo', isbn: targetIsbn, memo: memo, subject: subjectStr, tags: tagsStr, author: author, pubYear: pubYear, description: description }).catch(() => {});
  showToast('북마크 정보가 저장되었습니다.', 'success');
  } else {
  const newBook = {
@@ -814,6 +925,7 @@ function getBookmarks() {
  keyword: activeMemoTarget.keyword,
  author: author,
  pubYear: pubYear,
+ subject: subjectStr,
  tags: tagsStr,
  description: description,
  memo: memo
@@ -1047,14 +1159,15 @@ function loadBookmarks(shouldEnrich = true) {
     badge.style.display = bookmarks.length > 0 ? 'flex' : 'none';
   }
 
-  // 주제별 태그 필터 바 렌더링 (전체목록 + 태그별 + 미분류)
+  const hasAnySubject = bookmarks.some(b => parseBookmarkSubjects(b.subject).length > 0);
+  // 주제 필터 바 렌더링 (subject가 하나라도 있으면 주제 기준, 없으면 기존 태그 기준)
   if (tagBar) {
     const tagCounts = new Map();
     let untaggedCount = 0;
     bookmarks.forEach(b => {
-      const tList = parseBookmarkTags(b.tags);
-      if (tList.length === 0) untaggedCount++;
-      tList.forEach(t => tagCounts.set(t, (tagCounts.get(t) || 0) + 1));
+      const list = hasAnySubject ? parseBookmarkSubjects(b.subject) : parseBookmarkTags(b.tags);
+      if (list.length === 0) untaggedCount++;
+      list.forEach(t => tagCounts.set(t, (tagCounts.get(t) || 0) + 1));
     });
     if (bmActiveTagFilter !== 'all' && bmActiveTagFilter !== '__untagged__' && !tagCounts.has(bmActiveTagFilter)) {
       bmActiveTagFilter = 'all';
@@ -1064,7 +1177,8 @@ function loadBookmarks(shouldEnrich = true) {
     sortedTags.forEach(([tag, cnt]) => {
       const safeTag = escapeHtml(tag).replace(/'/g, "\'");
       const isActive = bmActiveTagFilter === tag;
-      barHtml += `<button type="button" class="bm-tag-filter-chip ${isActive ? 'active' : ''}" role="tab" aria-selected="${isActive}" onclick="selectBookmarkTagFilter('${safeTag}')">#${escapeHtml(tag)} <span class="bm-tag-cnt">${cnt}</span></button>`;
+      const prefix = hasAnySubject ? '' : '#';
+      barHtml += `<button type="button" class="bm-tag-filter-chip ${isActive ? 'active' : ''}" role="tab" aria-selected="${isActive}" onclick="selectBookmarkTagFilter('${safeTag}')">${prefix}${escapeHtml(tag)} <span class="bm-tag-cnt">${cnt}</span></button>`;
     });
     if (untaggedCount > 0 && sortedTags.length > 0) {
       const isUntagged = bmActiveTagFilter === '__untagged__';
@@ -1087,14 +1201,14 @@ function loadBookmarks(shouldEnrich = true) {
   const qLow = bmSearchQuery.toLowerCase();
   const indexed = bookmarks.map((b, origIdx) => ({ book: b, origIdx }));
   let filtered = indexed.filter(({ book }) => {
-    const tList = parseBookmarkTags(book.tags);
+    const filterTokens = hasAnySubject ? parseBookmarkSubjects(book.subject) : parseBookmarkTags(book.tags);
     if (bmActiveTagFilter === '__untagged__') {
-      if (tList.length > 0) return false;
+      if (filterTokens.length > 0) return false;
     } else if (bmActiveTagFilter !== 'all') {
-      if (!tList.includes(bmActiveTagFilter)) return false;
+      if (!filterTokens.includes(bmActiveTagFilter)) return false;
     }
     if (qLow) {
-      const hay = `${book.title || ''} ${book.author || ''} ${book.tags || ''} ${book.memo || ''} ${book.description || ''} ${book.pubYear || ''}`.toLowerCase();
+      const hay = `${book.title || ''} ${book.author || ''} ${book.subject || ''} ${book.tags || ''} ${book.memo || ''} ${book.description || ''} ${book.pubYear || ''}`.toLowerCase();
       if (!hay.includes(qLow)) return false;
     }
     return true;
@@ -1176,8 +1290,11 @@ function loadBookmarks(shouldEnrich = true) {
     const memoHtml = (book.memo && book.memo.trim())
       ? `<div class="bm-card-memo">${escapeHtml(book.memo.trim())}</div>`
       : '';
-    const tagsHtml = tList.length > 0
-      ? `<div class="bm-card-tags">${tList.map(t => `<button type="button" class="bm-card-tag-chip" data-bm-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>`
+    const subjList = parseBookmarkSubjects(book.subject);
+    const subjChipsHtml = subjList.map(s => `<button type="button" class="bm-card-subject-chip" data-bm-subj="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
+    const tagChipsHtml = tList.map(t => `<button type="button" class="bm-card-tag-chip" data-bm-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('');
+    const tagsHtml = (subjChipsHtml || tagChipsHtml)
+      ? `<div class="bm-card-tags">${subjChipsHtml}${tagChipsHtml}</div>`
       : '';
 
     item.innerHTML = `
@@ -1244,12 +1361,27 @@ function loadBookmarks(shouldEnrich = true) {
       moreBtn.onclick = (e) => openBookmarkMorePopover(e, isbnStr, !!ownedMatch);
     }
 
+    item.querySelectorAll('.bm-card-subject-chip').forEach(chipBtn => {
+      chipBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (bmMultiSelectMode) return;
+        const subj = chipBtn.getAttribute('data-bm-subj');
+        if (subj) selectBookmarkTagFilter(subj);
+      };
+    });
+
     item.querySelectorAll('.bm-card-tag-chip').forEach(chipBtn => {
       chipBtn.onclick = (e) => {
         e.stopPropagation();
         if (bmMultiSelectMode) return;
         const tag = chipBtn.getAttribute('data-bm-tag');
-        if (tag) selectBookmarkTagFilter(tag);
+        if (!tag) return;
+        if (hasAnySubject) {
+          const inp = document.getElementById('bookmarkSearchInput');
+          if (inp) { inp.value = tag; handleBookmarkSearchInput(); }
+        } else {
+          selectBookmarkTagFilter(tag);
+        }
       };
     });
 

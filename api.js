@@ -1872,6 +1872,7 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
   const pubYearClean = String(b.pubYear || '').trim();
   const pubYearText = pubYearClean ? ` · ${escapeHtml(formatPubYearText(pubYearClean))}` : '';
   const subLine = `${escapeHtml(formatAuthorWithSuffix(b.author))}${pubText}${transSup ? ' · ' + escapeHtml(transSup) : ''}${pubYearText}`;
+  const rawSubjects = String(b.subject || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
   const rawTags = String(b.tags || '').split(',').map(t => t.trim()).filter(t => t && !isEbookTagToken(t));
   const srcText = getOwnedSource(b);
   const srcColorCls = getSourceBadgeClassName(srcText);
@@ -1882,7 +1883,11 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
     ? `<span class="mylib-badge ${srcColorCls}">${escapeHtml(srcText)}</span>`
     : '';
   const dueBadgeHtml = getDueDateBadgeHtml(b);
-  const tagBadges = formatBadgeHtml + sourceBadgeHtml + dueBadgeHtml + rawTags.slice(0, 3)
+  const subjectBadges = rawSubjects.slice(0, 3).map(s => {
+    const safeSubj = escapeHtml(s).replace(/'/g, "\'");
+    return `<button type="button" class="mylib-subject-chip" onclick="event.stopPropagation(); if(!myLibMultiSelectMode && typeof setMyLibSubjectFilter === 'function') setMyLibSubjectFilter('${safeSubj}');" title="${escapeHtml(s)} 주제로 필터">${escapeHtml(s)}</button>`;
+  }).join('');
+  const tagBadges = formatBadgeHtml + sourceBadgeHtml + dueBadgeHtml + subjectBadges + rawTags.slice(0, 3)
     .map(t => {
       const safeTag = escapeHtml(t).replace(/'/g, "\'");
       return `<button type="button" class="mylib-badge mylib-tag-filter-btn" onclick="event.stopPropagation(); if(!myLibMultiSelectMode) setMyLibTagFilter('${safeTag}');" title="#${escapeHtml(t)} 태그 필터">#${escapeHtml(t)}</button>`;

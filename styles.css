@@ -6074,3 +6074,147 @@ textarea:focus-visible {
   .app-tab-view { max-width: 960px; }
   .quick-sites-floating { right: calc(50% - 480px + 16px); }
 }
+
+
+/* =========================================================
+ * v202: 관심 작가 탭 '내 서재 2권 이상 저자' 섹션
+ * ========================================================= */
+.authors-multi-owned-sec {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.authors-multi-owned-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.authors-multi-owned-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.authors-multi-owned-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.multi-owned-author-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.multi-owned-author-main {
+  border: none;
+  background: transparent;
+  padding: 7px 11px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.multi-owned-author-main:hover {
+  background: #f8fafc;
+}
+.multi-owned-author-cnt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.multi-owned-follow-btn {
+  border: none;
+  border-left: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--primary);
+  width: 34px;
+  min-height: 36px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.multi-owned-follow-btn:hover {
+  background: var(--primary);
+  color: #ffffff;
+}
+.multi-owned-followed-mark {
+  padding: 0 10px 0 4px;
+  color: #e11d48;
+  font-size: 13px;
+}
+
+
+/* =========================================================
+ * v203: BL 하위 키워드 펼침 바 · 북마크 저자별 보기 바
+ * ========================================================= */
+.bl-sub-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: 2px 0 6px 0;
+  border-radius: var(--radius-md);
+  background: #fdf2f8;
+  border: 1px solid #fbcfe8;
+}
+.bl-sub-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #be185d;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bl-sub-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
+}
+.bl-sub-scroll::-webkit-scrollbar { display: none; }
+.bl-sub-chip {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid #f9a8d4;
+  background: #ffffff;
+  color: #9d174d;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bl-sub-chip.active {
+  background: #db2777;
+  border-color: #db2777;
+  color: #ffffff;
+}
+.bl-drawer-sub-row {
+  background: #fdf2f8;
+}
+.bm-author-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.bm-author-filter-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sec-text);
+  white-space: nowrap;
+  flex-shrink: 0;
+}

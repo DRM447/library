@@ -1881,8 +1881,8 @@ function buildMyLibCardHtml(b, idx, listCoverCache, opts = {}) {
   const pubYearClean = String(b.pubYear || '').trim();
   const pubYearText = pubYearClean ? ` · ${escapeHtml(formatPubYearText(pubYearClean))}` : '';
   const subLine = `${escapeHtml(formatAuthorWithSuffix(b.author))}${pubText}${transSup ? ' · ' + escapeHtml(transSup) : ''}${pubYearText}`;
-  const rawSubjects = String(b.subject || '').split(/[,，]/).map(s => s.trim()).filter(Boolean);
-  const rawTags = String(b.tags || '').split(',').map(t => t.trim()).filter(t => t && !isEbookTagToken(t));
+  const rawSubjects = [];
+  const rawTags = String(b.tags || '').split(',').map(t => t.trim()).filter(t => t && !isEbookTagToken(t) && t !== '종이책');
   const srcText = getOwnedSource(b);
   const srcColorCls = getSourceBadgeClassName(srcText);
   const formatBadgeHtml = '';

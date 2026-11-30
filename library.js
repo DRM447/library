@@ -399,29 +399,23 @@ function handleMyLibSearchInput() {
  .sort((a, b) => b[1] - a[1])
  .slice(0, 25);
 
- const subjContainer = document.getElementById('myLibSubjectDrawerFilters');
- if (subjContainer) {
-   const subjCount = new Map();
-   myOwnedBooks.forEach(b => {
-     parseSubjectList(b.subject).forEach(s => subjCount.set(s, (subjCount.get(s) || 0) + 1));
-   });
-   const topSubjs = Array.from(subjCount.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
-   subjContainer.innerHTML = '';
+ const tagContainer = document.getElementById('myLibTagDrawerFilters');
+ if (tagContainer) {
+   tagContainer.innerHTML = '';
+   const allTagBtn = document.createElement('button');
+   allTagBtn.type = 'button';
+   allTagBtn.className = `ridi-chip ${myLibSelectedTags.length === 0 ? 'active' : ''}`;
+   allTagBtn.textContent = '전체';
+   allTagBtn.addEventListener('click', () => { setMyLibTagFilter(''); renderMyLibFilterDrawerChips(); });
+   tagContainer.appendChild(allTagBtn);
 
-   const allSubjBtn = document.createElement('button');
-   allSubjBtn.type = 'button';
-   allSubjBtn.className = `ridi-chip ${(!myLibSelectedSubject || myLibSelectedSubject === 'all') ? 'active' : ''}`;
-   allSubjBtn.textContent = '전체';
-   allSubjBtn.addEventListener('click', () => { setMyLibSubjectFilter('all'); renderMyLibFilterDrawerChips(); });
-   subjContainer.appendChild(allSubjBtn);
-
-   topSubjs.forEach(([subj, cnt]) => {
+   allTopTags.forEach(([tag, cnt]) => {
      const btn = document.createElement('button');
      btn.type = 'button';
-     btn.className = `ridi-chip ${myLibSelectedSubject === subj ? 'active' : ''}`;
-     btn.textContent = `${subj} (${cnt})`;
-     btn.addEventListener('click', () => { setMyLibSubjectFilter(subj); renderMyLibFilterDrawerChips(); });
-     subjContainer.appendChild(btn);
+     btn.className = `ridi-chip ${myLibSelectedTags.includes(tag) ? 'active' : ''}`;
+     btn.textContent = `#${tag} (${cnt})`;
+     btn.addEventListener('click', () => { setMyLibTagFilter(tag); renderMyLibFilterDrawerChips(); });
+     tagContainer.appendChild(btn);
    });
  }
 
@@ -688,11 +682,15 @@ function handleMyLibSearchInput() {
      .map(([s, cnt]) => ({ name: s, count: cnt }));
  }
 
- function setMyLibSubjectFilter(subj) {
-   if (subj !== 'all' && myLibSelectedSubject === subj) myLibSelectedSubject = 'all';
-   else myLibSelectedSubject = subj || 'all';
+ function setMyLibSubjectFilter(tag) {
+   if (!tag || tag === 'all') {
+     myLibSelectedSubject = 'all';
+     setMyLibTagFilter('');
+   } else {
+     myLibSelectedSubject = (myLibSelectedSubject === tag) ? 'all' : tag;
+     setMyLibTagFilter(tag);
+   }
    renderMyLibSubjectFilterBar();
-   renderMyLibraryList(true);
  }
 
  function toggleMyLibSubjectExpand() {
@@ -719,9 +717,9 @@ function handleMyLibSearchInput() {
    const freq = new Map();
    let untagged = 0;
    myOwnedBooks.forEach(b => {
-     const list = parseSubjectList(b.subject);
+     const list = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(t => t && !isEbookTagToken(t) && t !== '종이책');
      if (list.length === 0) untagged++;
-     list.forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+     Array.from(new Set(list)).forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
    });
    if (freq.size === 0) {
      row.classList.add('hidden');
@@ -3953,55 +3951,57 @@ async function applyCustomBookCoverUrl() {
 }
 
 /* =========================================================
- * v200: 공용 주제 전체보기 바텀시트 · 공용 일괄 수정 바텀시트
+ * v201: 공용 태그 전체보기 바텀시트 · 공용 일괄 수정 바텀시트
  * ========================================================= */
-let _activeSubjectSheetMode = 'library';
-function openSubjectSheet(mode) {
-  _activeSubjectSheetMode = mode === 'bookmark' ? 'bookmark' : 'library';
+let _activeTagSheetMode = 'library';
+function openTagSheet(mode) {
+  _activeTagSheetMode = mode === 'bookmark' ? 'bookmark' : 'library';
   const overlay = document.getElementById('subjectSheetOverlay');
   const titleEl = document.getElementById('subjectSheetTitle');
   const listEl = document.getElementById('subjectSheetList');
   if (!overlay || !listEl) return;
 
-  if (titleEl) titleEl.textContent = _activeSubjectSheetMode === 'bookmark' ? '북마크 주제 전체보기' : '내 서재 주제 전체보기';
+  if (titleEl) titleEl.textContent = _activeTagSheetMode === 'bookmark' ? '북마크 태그 전체보기' : '내 서재 태그 전체보기';
 
   const freq = new Map();
   let activeVal = 'all';
   let totalCount = 0;
 
-  if (_activeSubjectSheetMode === 'bookmark') {
+  if (_activeTagSheetMode === 'bookmark') {
     const bms = typeof getBookmarks === 'function' ? getBookmarks() : [];
     totalCount = bms.length;
     activeVal = typeof bmActiveTagFilter !== 'undefined' ? bmActiveTagFilter : 'all';
     bms.forEach(b => {
-      const list = typeof parseBookmarkSubjects === 'function' ? parseBookmarkSubjects(b.subject) : [];
-      list.forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+      const list = typeof parseBookmarkTags === 'function' ? parseBookmarkTags(b.tags) : [];
+      list.forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
     });
   } else {
     totalCount = myOwnedBooks.length;
-    activeVal = myLibSelectedSubject || 'all';
+    activeVal = (Array.isArray(myLibSelectedTags) && myLibSelectedTags.length === 1) ? myLibSelectedTags[0] : 'all';
     myOwnedBooks.forEach(b => {
-      parseSubjectList(b.subject).forEach(s => freq.set(s, (freq.get(s) || 0) + 1));
+      const list = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(t => t && !isEbookTagToken(t) && t !== '종이책');
+      Array.from(new Set(list)).forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
     });
   }
 
   const sorted = Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
-  let html = `<button type="button" class="subject-sheet-chip ${activeVal === 'all' ? 'active' : ''}" onclick="selectSubjectFromSheet('all')">전체 <span class="subject-sheet-cnt">${totalCount}</span></button>`;
-  sorted.forEach(([subj, cnt]) => {
-    const safe = escapeHtml(subj).replace(/'/g, "\\'");
-    html += `<button type="button" class="subject-sheet-chip ${activeVal === subj ? 'active' : ''}" onclick="selectSubjectFromSheet('${safe}')">${escapeHtml(subj)} <span class="subject-sheet-cnt">${cnt}</span></button>`;
+  let html = `<button type="button" class="subject-sheet-chip ${activeVal === 'all' ? 'active' : ''}" onclick="selectTagFromSheet('all')">전체 <span class="subject-sheet-cnt">${totalCount}</span></button>`;
+  sorted.forEach(([tag, cnt]) => {
+    const safe = escapeHtml(tag).replace(/'/g, "\\'");
+    html += `<button type="button" class="subject-sheet-chip ${activeVal === tag ? 'active' : ''}" onclick="selectTagFromSheet('${safe}')">#${escapeHtml(tag)} <span class="subject-sheet-cnt">${cnt}</span></button>`;
   });
   listEl.innerHTML = html;
   overlay.classList.add('open');
   refreshIcons(overlay);
 }
+const openSubjectSheet = openTagSheet;
 
-function selectSubjectFromSheet(subj) {
+function selectTagFromSheet(tag) {
   closeSubjectSheet();
-  if (_activeSubjectSheetMode === 'bookmark') {
-    if (typeof selectBookmarkTagFilter === 'function') selectBookmarkTagFilter(subj);
+  if (_activeTagSheetMode === 'bookmark') {
+    if (typeof selectBookmarkTagFilter === 'function') selectBookmarkTagFilter(tag);
   } else {
-    setMyLibSubjectFilter(subj);
+    setMyLibSubjectFilter(tag);
   }
 }
 
@@ -4026,9 +4026,6 @@ function openBatchEditSheet(mode) {
   }
 
   resetBatchEditState();
-  batchEditState.subject = '';
-  const subjInp = document.getElementById('batchSubjectInput');
-  if (subjInp) subjInp.value = '';
   const tagInp = document.getElementById('batchTagsInput');
   if (tagInp) tagInp.value = '';
 
@@ -4039,7 +4036,7 @@ function openBatchEditSheet(mode) {
     renderBatchEditPanelUI();
   }
   if (titleEl) titleEl.textContent = `선택한 책 ${count}권 일괄 수정`;
-  if (hintEl) hintEl.textContent = _activeBatchEditMode === 'bookmark' ? '추가할 주제나 태그를 입력하세요' : '변경할 항목만 선택하세요';
+  if (hintEl) hintEl.textContent = _activeBatchEditMode === 'bookmark' ? '추가할 태그를 입력하세요' : '변경할 항목만 선택하세요';
   overlay.classList.add('open');
   refreshIcons(overlay);
 }
@@ -4050,22 +4047,12 @@ function closeBatchEditSheet() {
 
 async function applyActiveBatchEdit() {
   if (_activeBatchEditMode === 'bookmark') {
-    const subj = (document.getElementById('batchSubjectInput')?.value || '').trim();
     const tags = (document.getElementById('batchTagsInput')?.value || '').trim();
     closeBatchEditSheet();
     if (typeof batchUpdateSelectedBookmarks === 'function') {
-      await batchUpdateSelectedBookmarks(subj, tags);
+      await batchUpdateSelectedBookmarks('', tags);
     }
     return;
-  }
-  const addSubj = (document.getElementById('batchSubjectInput')?.value || '').trim();
-  if (addSubj) {
-    const subjs = addSubj.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
-    const targets = myOwnedBooks.filter(b => myLibSelectedRows.has(b.row));
-    targets.forEach(b => {
-      const merged = Array.from(new Set(parseSubjectList(b.subject).concat(subjs)));
-      b.subject = merged.join(', ');
-    });
   }
   closeBatchEditSheet();
   if (typeof applyBatchEditChanges === 'function') {
@@ -4086,6 +4073,294 @@ if (_origCloseBookCoverModal) {
   closeBookCoverModal = function(...args) {
     const res = _origCloseBookCoverModal.apply(this, args);
     if (typeof popModalHistory === 'function') popModalHistory('bookCover');
+    return res;
+  };
+}
+
+
+/* =========================================================
+ * v202: 내 서재 2권 이상 저자별 보기 (필터 드로어 + 관심 작가 탭 연동)
+ * ========================================================= */
+let myLibSelectedAuthor = '';
+
+function getMultiOwnedAuthorsList(minCount = 2) {
+  const counts = new Map();
+  const displayMap = new Map();
+  (Array.isArray(myOwnedBooks) ? myOwnedBooks : []).forEach(b => {
+    const raw = String(b.author || '').trim();
+    if (!raw) return;
+    const primary = raw.split(/[,，;\/|]/)[0].replace(/\s*(지음|저|글|그림|옮김|역|편저|감수|엮음)$/g, '').trim();
+    if (!primary || primary.length < 2) return;
+    const key = primary.toLowerCase().replace(/\s+/g, '');
+    counts.set(key, (counts.get(key) || 0) + 1);
+    if (!displayMap.has(key)) displayMap.set(key, primary);
+  });
+  return Array.from(counts.entries())
+    .filter(([, cnt]) => cnt >= minCount)
+    .map(([key, cnt]) => ({ name: displayMap.get(key), count: cnt }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
+}
+
+function setMyLibAuthorFilter(authorName) {
+  const clean = String(authorName || '').trim();
+  if (!clean || myLibSelectedAuthor === clean) myLibSelectedAuthor = '';
+  else myLibSelectedAuthor = clean;
+  renderMyLibAuthorDrawerFilters();
+  if (typeof renderMyLibActiveChips === 'function') renderMyLibActiveChips();
+  if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
+}
+
+function openLibraryFilteredByAuthor(authorName) {
+  const clean = String(authorName || '').trim();
+  if (!clean) return;
+  if (typeof switchAppTab === 'function') switchAppTab('library');
+  setTimeout(() => {
+    myLibSelectedAuthor = clean;
+    renderMyLibAuthorDrawerFilters();
+    if (typeof renderMyLibActiveChips === 'function') renderMyLibActiveChips();
+    if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 50);
+}
+
+function renderMyLibAuthorDrawerFilters() {
+  const container = document.getElementById('myLibAuthorDrawerFilters');
+  if (!container) return;
+  const list = getMultiOwnedAuthorsList(2);
+  container.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = `ridi-chip ${!myLibSelectedAuthor ? 'active' : ''}`;
+  allBtn.textContent = '전체';
+  allBtn.addEventListener('click', () => setMyLibAuthorFilter(''));
+  container.appendChild(allBtn);
+
+  list.slice(0, 40).forEach(({ name, count }) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `ridi-chip ${myLibSelectedAuthor === name ? 'active' : ''}`;
+    btn.textContent = `${name} (${count})`;
+    btn.addEventListener('click', () => setMyLibAuthorFilter(name));
+    container.appendChild(btn);
+  });
+}
+
+// Wrap getFilteredOwnedBooks, renderMyLibFilterDrawerChips, renderMyLibActiveChips, setMyLibStatusFilter cleanly
+const _v202OrigGetFilteredOwnedBooks = typeof getFilteredOwnedBooks === 'function' ? getFilteredOwnedBooks : null;
+if (_v202OrigGetFilteredOwnedBooks) {
+  getFilteredOwnedBooks = function(...args) {
+    let list = _v202OrigGetFilteredOwnedBooks.apply(this, args);
+    if (myLibSelectedAuthor) {
+      const target = myLibSelectedAuthor.toLowerCase().replace(/\s+/g, '');
+      list = list.filter(b => String(b.author || '').toLowerCase().replace(/\s+/g, '').includes(target));
+    }
+    return list;
+  };
+}
+
+const _v202OrigRenderFilterDrawer = typeof renderMyLibFilterDrawerChips === 'function' ? renderMyLibFilterDrawerChips : null;
+if (_v202OrigRenderFilterDrawer) {
+  renderMyLibFilterDrawerChips = function(...args) {
+    const res = _v202OrigRenderFilterDrawer.apply(this, args);
+    renderMyLibAuthorDrawerFilters();
+    return res;
+  };
+}
+
+const _v202OrigSetStatusFilter = typeof setMyLibStatusFilter === 'function' ? setMyLibStatusFilter : null;
+if (_v202OrigSetStatusFilter) {
+  setMyLibStatusFilter = function(status, ...rest) {
+    if (status === 'all') myLibSelectedAuthor = '';
+    const res = _v202OrigSetStatusFilter.call(this, status, ...rest);
+    renderMyLibAuthorDrawerFilters();
+    return res;
+  };
+}
+
+const _v202OrigRenderActiveChips = typeof renderMyLibActiveChips === 'function' ? renderMyLibActiveChips : null;
+if (_v202OrigRenderActiveChips) {
+  renderMyLibActiveChips = function(...args) {
+    const res = _v202OrigRenderActiveChips.apply(this, args);
+    if (myLibSelectedAuthor) {
+      const bar = document.getElementById('myLibActiveChipsBar');
+      if (bar) {
+        bar.classList.remove('hidden');
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'mylib-active-chip';
+        chip.textContent = `저자: ${myLibSelectedAuthor} ×`;
+        chip.onclick = () => setMyLibAuthorFilter('');
+        bar.insertBefore(chip, bar.firstChild);
+      }
+    }
+    return res;
+  };
+}
+
+
+/* =========================================================
+ * v203: BL 카테고리 클릭 시에만 BL 하위 키워드 펼침 (상단 바 + 필터 드로어)
+ * ========================================================= */
+let myLibBlCategoryActive = false;
+const BL_KEYWORD_RE_CLIENT = /^(bl|미남수|미인수|무심수|단정수|강수|능력수|연상수|연하수|미남공|미인공|강공|무심공|집착공|재벌공|다정공|연하공|연상공|능글공|후회공|광공|재회물|현대물|연예계|오해\/착각|오메가버스|가이드버스|캠퍼스물|사내연애|계약연애|배틀연애|구원물|성장물|일상물|판타지물|사건물|추리물|로맨스|힐링물)$/i;
+
+function isBlBookClient(b) {
+  if (!b) return false;
+  if (/^bl$/i.test(String(b.kdc || '').trim())) return true;
+  const tags = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(Boolean);
+  return tags.some(t => BL_KEYWORD_RE_CLIENT.test(t));
+}
+
+function getBlSubKeywordsCountMap() {
+  const freq = new Map();
+  (Array.isArray(myOwnedBooks) ? myOwnedBooks : []).forEach(b => {
+    if (!isBlBookClient(b)) return;
+    const list = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(t => t && !isEbookTagToken(t) && t !== '종이책' && t.toLowerCase() !== 'bl');
+    Array.from(new Set(list)).forEach(t => freq.set(t, (freq.get(t) || 0) + 1));
+  });
+  return Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+}
+
+function toggleMyLibBlCategory() {
+  myLibBlCategoryActive = !myLibBlCategoryActive;
+  if (!myLibBlCategoryActive) {
+    // BL 해제 시 선택돼 있던 BL 하위 키워드 필터도 함께 정리
+    myLibSelectedTags = myLibSelectedTags.filter(t => !BL_KEYWORD_RE_CLIENT.test(t));
+  }
+  renderMyLibSubjectFilterBar();
+  renderMyLibBlSubBars();
+  if (typeof renderMyLibFilterDrawerChips === 'function') renderMyLibFilterDrawerChips();
+  if (typeof renderMyLibActiveChips === 'function') renderMyLibActiveChips();
+  if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
+}
+
+function renderMyLibBlSubBars() {
+  const topSub = document.getElementById('myLibBlSubBar');
+  const drawerRow = document.getElementById('myLibBlDrawerSubRow');
+  const drawerBox = document.getElementById('myLibBlDrawerSubFilters');
+  const blTags = getBlSubKeywordsCountMap();
+
+  if (!myLibBlCategoryActive || blTags.length === 0) {
+    if (topSub) topSub.classList.add('hidden');
+    if (drawerRow) drawerRow.classList.add('hidden');
+    return;
+  }
+
+  const chipsHtml = blTags.map(([t, cnt]) => {
+    const active = myLibSelectedTags.includes(t) ? 'active' : '';
+    const safe = escapeHtml(t).replace(/'/g, "\\'");
+    return `<button type="button" class="bl-sub-chip ${active}" onclick="setMyLibTagFilter('${safe}'); renderMyLibBlSubBars();">#${escapeHtml(t)} <span style="opacity:0.72;">${cnt}</span></button>`;
+  }).join('');
+
+  if (topSub) {
+    topSub.innerHTML = `<span class="bl-sub-label">BL 키워드</span><div class="bl-sub-scroll">${chipsHtml}</div>`;
+    topSub.classList.remove('hidden');
+  }
+  if (drawerRow && drawerBox) {
+    drawerBox.innerHTML = chipsHtml;
+    drawerRow.classList.remove('hidden');
+  }
+}
+
+// Wrap renderMyLibSubjectFilterBar: hide individual BL keywords from top bar & show single 'BL' chip instead!
+const _v203OrigRenderTopTagBar = typeof renderMyLibSubjectFilterBar === 'function' ? renderMyLibSubjectFilterBar : null;
+if (_v203OrigRenderTopTagBar) {
+  renderMyLibSubjectFilterBar = function(...args) {
+    const res = _v203OrigRenderTopTagBar.apply(this, args);
+    const bar = document.getElementById('myLibSubjectFilterBar');
+    if (bar) {
+      // Remove individual BL keyword chips from the main top bar
+      bar.querySelectorAll('.bm-tag-filter-chip').forEach(btn => {
+        const txt = (btn.textContent || '').replace(/\s*\d+\s*$/, '').replace(/^#/, '').trim();
+        if (BL_KEYWORD_RE_CLIENT.test(txt)) btn.remove();
+      });
+      // Inject single 'BL (N)' category chip right after '전체'
+      const blCount = (Array.isArray(myOwnedBooks) ? myOwnedBooks : []).filter(isBlBookClient).length;
+      if (blCount > 0) {
+        const blBtn = document.createElement('button');
+        blBtn.type = 'button';
+        blBtn.className = `bm-tag-filter-chip bl-cat-chip ${myLibBlCategoryActive ? 'active' : ''}`;
+        blBtn.innerHTML = `BL <span style="opacity:0.75;">${blCount}</span>`;
+        blBtn.onclick = () => toggleMyLibBlCategory();
+        const firstBtn = bar.querySelector('.bm-tag-filter-chip');
+        if (firstBtn && firstBtn.nextSibling) bar.insertBefore(blBtn, firstBtn.nextSibling);
+        else bar.appendChild(blBtn);
+      }
+    }
+    renderMyLibBlSubBars();
+    return res;
+  };
+}
+
+// Wrap filter drawer tag rendering: hide individual BL keywords, add single 'BL' toggle chip
+const _v203OrigRenderFilterDrawer = typeof renderMyLibFilterDrawerChips === 'function' ? renderMyLibFilterDrawerChips : null;
+if (_v203OrigRenderFilterDrawer) {
+  renderMyLibFilterDrawerChips = function(...args) {
+    const res = _v203OrigRenderFilterDrawer.apply(this, args);
+    const tagBox = document.getElementById('myLibTagDrawerFilters');
+    if (tagBox) {
+      tagBox.querySelectorAll('.ridi-chip').forEach(btn => {
+        const txt = (btn.textContent || '').replace(/\s*\(\d+\)\s*$/, '').replace(/^#/, '').trim();
+        if (BL_KEYWORD_RE_CLIENT.test(txt)) btn.remove();
+      });
+      const blCount = (Array.isArray(myOwnedBooks) ? myOwnedBooks : []).filter(isBlBookClient).length;
+      if (blCount > 0) {
+        const blBtn = document.createElement('button');
+        blBtn.type = 'button';
+        blBtn.className = `ridi-chip ${myLibBlCategoryActive ? 'active' : ''}`;
+        blBtn.textContent = `BL (${blCount})`;
+        blBtn.addEventListener('click', () => toggleMyLibBlCategory());
+        const firstBtn = tagBox.querySelector('.ridi-chip');
+        if (firstBtn && firstBtn.nextSibling) tagBox.insertBefore(blBtn, firstBtn.nextSibling);
+        else tagBox.appendChild(blBtn);
+      }
+    }
+    renderMyLibBlSubBars();
+    return res;
+  };
+}
+
+// Filter owned books by BL category when myLibBlCategoryActive is true
+const _v203OrigGetFiltered = typeof getFilteredOwnedBooks === 'function' ? getFilteredOwnedBooks : null;
+if (_v203OrigGetFiltered) {
+  getFilteredOwnedBooks = function(...args) {
+    let list = _v203OrigGetFiltered.apply(this, args);
+    if (myLibBlCategoryActive) {
+      list = list.filter(isBlBookClient);
+    }
+    return list;
+  };
+}
+
+// Reset BL category on '전체해제'
+const _v203OrigSetStatus = typeof setMyLibStatusFilter === 'function' ? setMyLibStatusFilter : null;
+if (_v203OrigSetStatus) {
+  setMyLibStatusFilter = function(status, ...rest) {
+    if (status === 'all') myLibBlCategoryActive = false;
+    const res = _v203OrigSetStatus.call(this, status, ...rest);
+    renderMyLibBlSubBars();
+    return res;
+  };
+}
+
+// Show active 'BL ×' chip in #myLibActiveChipsBar
+const _v203OrigActiveChips = typeof renderMyLibActiveChips === 'function' ? renderMyLibActiveChips : null;
+if (_v203OrigActiveChips) {
+  renderMyLibActiveChips = function(...args) {
+    const res = _v203OrigActiveChips.apply(this, args);
+    if (myLibBlCategoryActive) {
+      const bar = document.getElementById('myLibActiveChipsBar');
+      if (bar) {
+        bar.classList.remove('hidden');
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'mylib-active-chip';
+        chip.textContent = 'BL ×';
+        chip.onclick = () => toggleMyLibBlCategory();
+        bar.insertBefore(chip, bar.firstChild);
+      }
+    }
     return res;
   };
 }

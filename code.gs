@@ -1,11 +1,11 @@
 /**
- * All Books 통합 Google Apps Script (Code.gs · v200)
+ * All Books 통합 Google Apps Script (Code.gs · v203)
  *
- * [시트 1: 전체_도서_리스트 — 통합 23열 구조 (내 서재 + 북마크)]
+ * [시트 1: 전체_도서_리스트 — 통합 22열 구조 (내 서재 + 북마크 · 태그 단일화)]
  *  - 기본 서지 (A~I): A:책 제목, B:저자, C:저자 외, D:출판사, E:출간연도, F:ISBN, G:분류, H:시리즈, I:시리즈 넘버
  *  - 보관·상태 (J~Q): J:소장 상태(북마크/소장/대여 중/반납/판매), K:eBook, L:소장·대여처, M:반납예정일, N:독서 상태, O:평점, P:시작일, Q:완독일
- *  - 분류·기록 (R~U): R:주제, S:태그, T:한줄평, U:메모
- *  - 미디어·상세 (V~W): V:표지URL, W:줄거리
+ *  - 분류·기록 (R~U): R:태그, S:한줄평, T:메모
+ *  - 미디어·상세 (V~W): U:표지URL, V:줄거리
  *
  * [시트 2: 앱_동기화] (A:key, B:value, C:updatedAt)
  */
@@ -19,7 +19,7 @@ const LIBRARY_HEADERS = [
   '책 제목', '저자', '저자 외', '출판사', '출간연도', 'ISBN', '분류', '시리즈', '시리즈 넘버',
   '소장 상태', 'eBook', '소장·대여처', '반납예정일',
   '독서 상태', '평점', '시작일', '완독일',
-  '주제', '태그', '한줄평', '메모',
+  '태그', '한줄평', '메모',
   '표지URL', '줄거리'
 ];
 
@@ -41,7 +41,6 @@ const COL = Object.freeze({
   rating: LIBRARY_HEADERS.indexOf('평점'),
   startDate: LIBRARY_HEADERS.indexOf('시작일'),
   finishDate: LIBRARY_HEADERS.indexOf('완독일'),
-  subject: LIBRARY_HEADERS.indexOf('주제'),
   tags: LIBRARY_HEADERS.indexOf('태그'),
   review: LIBRARY_HEADERS.indexOf('한줄평'),
   memo: LIBRARY_HEADERS.indexOf('메모'),
@@ -209,7 +208,6 @@ function rowArrayToBookObject_(r, rowNum) {
   const isReturned = !isBookmark && (ownLow === '반납' || ownLow === 'returned');
   const isBorrowed = !isBookmark && !!ownLow && !['n', 'false', '0', '소장', '아니오', '판매', 'sold', '반납', 'returned'].includes(ownLow);
 
-  const subject = String(r[COL.subject] || '').trim();
   const tags = String(r[COL.tags] || '').trim();
   const memo = String(r[COL.memo] || '').trim();
   const isEbook = parseEbookFlag(r[COL.ebook], tags, series, memo, title);
@@ -243,7 +241,6 @@ function rowArrayToBookObject_(r, rowNum) {
     rating: String(r[COL.rating] || '').trim(),
     startDate: formatDateCell(r[COL.startDate]),
     finishDate: formatDateCell(r[COL.finishDate]),
-    subject: subject,
     tags: tags,
     review: String(r[COL.review] || '').trim(),
     memo: memo,
@@ -261,7 +258,6 @@ function rowObjectToBookmarkItem_(obj) {
     memo: obj.memo,
     author: obj.author,
     pubYear: obj.pubYear,
-    subject: obj.subject || '',
     tags: obj.tags || '',
     description: obj.description || ''
   };
@@ -297,7 +293,6 @@ function buildLibraryRowArray(book) {
   row[COL.rating] = String(book.rating || '').trim();
   row[COL.startDate] = String(book.startDate || '').trim();
   row[COL.finishDate] = String(book.finishDate || '').trim();
-  row[COL.subject] = String(book.subject || '').trim();
   row[COL.tags] = String(book.tags || '').trim();
   row[COL.review] = String(book.review || '').trim();
   row[COL.memo] = String(book.memo || '').trim();
@@ -1338,7 +1333,6 @@ function doPost(e) {
       if (payload.pubYear) rowVals[COL.pubYear] = String(payload.pubYear).trim();
       if (payload.kdc) rowVals[COL.kdc] = String(payload.kdc).trim();
       if (payload.vol) rowVals[COL.vol] = sanitizeSeriesNumber_(payload.vol);
-      if (payload.subject) rowVals[COL.subject] = String(payload.subject).trim();
       if (payload.cover) rowVals[COL.cover] = String(payload.cover).trim();
       if (payload.description) rowVals[COL.description] = String(payload.description).trim().slice(0, 4500);
       rowRange.setValues([rowVals]);
@@ -1361,7 +1355,6 @@ function doPost(e) {
       const bmMatches = findMatchingBookmarkRows_(sheet, book.isbn || payload.isbn, book.title, book.author);
       if (bmMatches.length > 0) {
         const firstBm = rowArrayToBookObject_(bmMatches[0].vals, bmMatches[0].rowNum);
-        if (!book.subject && firstBm.subject) book.subject = firstBm.subject;
         if (!book.tags && firstBm.tags) book.tags = firstBm.tags;
         if (!book.memo && firstBm.memo) book.memo = firstBm.memo;
         if (!book.cover && firstBm.cover) book.cover = firstBm.cover;
@@ -1452,7 +1445,6 @@ function doPost(e) {
             if (payload.memo !== undefined) vals[i][COL.memo] = String(payload.memo || '');
             if (payload.author) vals[i][COL.author] = String(payload.author);
             if (payload.pubYear) vals[i][COL.pubYear] = String(payload.pubYear);
-            if (payload.subject !== undefined) vals[i][COL.subject] = String(payload.subject || '').trim();
             if (payload.tags !== undefined) vals[i][COL.tags] = String(payload.tags || '').trim();
             if (payload.description) vals[i][COL.description] = String(payload.description || '').trim().slice(0, 4500);
             sheet.getRange(i + 2, 1, 1, LIBRARY_HEADERS.length).setValues([vals[i]]);
@@ -1473,17 +1465,10 @@ function doPost(e) {
         const range = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length);
         const vals = range.getValues();
         let changed = false;
-        const addSubject = String(payload.subject || '').trim();
         const addTags = String(payload.tags || '').trim();
         for (let i = 0; i < vals.length; i++) {
           if (!isBookmarkStatusVal_(vals[i][COL.ownership])) continue;
           if (!isbnSet[normalizeIsbnServer_(vals[i][COL.isbn])]) continue;
-          if (addSubject) {
-            const curS = String(vals[i][COL.subject] || '').split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
-            addSubject.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean).forEach(s => { if (curS.indexOf(s) === -1) curS.push(s); });
-            vals[i][COL.subject] = curS.join(', ');
-            changed = true;
-          }
           if (addTags) {
             const curT = String(vals[i][COL.tags] || '').split(/[,，\n#]+/).map(s => s.trim()).filter(Boolean);
             addTags.split(/[,，\n#\s]+/).map(s => s.trim()).filter(Boolean).forEach(s => { if (curT.indexOf(s) === -1) curT.push(s); });
@@ -1512,7 +1497,6 @@ function doPost(e) {
             if (hit.cover) { vals[i][COL.cover] = String(hit.cover); changed = true; }
             if (hit.author) { vals[i][COL.author] = String(hit.author); changed = true; }
             if (hit.pubYear) { vals[i][COL.pubYear] = String(hit.pubYear); changed = true; }
-            if (hit.subject !== undefined && String(hit.subject || '').trim()) { vals[i][COL.subject] = String(hit.subject).trim(); changed = true; }
             if (hit.tags !== undefined && String(hit.tags || '').trim()) { vals[i][COL.tags] = String(hit.tags).trim(); changed = true; }
             if (hit.description && String(hit.description).trim()) { vals[i][COL.description] = String(hit.description).trim().slice(0, 4500); changed = true; }
           }
@@ -1571,8 +1555,7 @@ function doPost(e) {
 /* =========================================================
  * 매일 밤 도서관 정보나루 자동 보강 배치 (23:00 · 23:15 · 23:30 3회 분할)
  * - 방법 A (srchDtlList): G열 세부 분류(class_nm) + V열 풀 줄거리(description)
- * - 방법 B (keywordList): R열 핵심 키워드 태그(상위 5개)
- * - 하루 총 한도 500회 중 여유분 20회를 남긴 480회 기준으로,
+  * - 하루 총 한도 500회 중 여유분 20회를 남긴 480회 기준으로,
  *   오늘 앱에서 이미 사용한 횟수 + 이전 배치 사용 횟수를 차감한 남은 한도만 자동 사용
  * - 1회 실행당 최대 180회(약 90권) 또는 4분 30초 경과 시 안전하게 커서 저장 후 종료
  *
@@ -1673,7 +1656,7 @@ function runDailyData4LibEnrich() {
   const remainingDailyBudget = Math.max(0, DAILY_ENRICH_TOTAL_LIMIT - appUsedToday - batchUsedToday);
   const runBudget = Math.min(DAILY_ENRICH_PER_RUN_MAX, remainingDailyBudget);
 
-  if (runBudget < 2) {
+  if (runBudget < 1) {
     Logger.log('오늘 정보나루 남은 한도가 부족해 보강을 건너뜁니다. (앱=' + appUsedToday + ', 배치=' + batchUsedToday + ', 총한도=' + DAILY_ENRICH_TOTAL_LIMIT + ')');
     return;
   }
@@ -1685,7 +1668,7 @@ function runDailyData4LibEnrich() {
   let stoppedByTime = false;
 
   for (let i = 0; i < values.length; i++) {
-    if (apiCalls + 2 > runBudget) break;
+    if (apiCalls + 1 > runBudget) break;
     if (Date.now() - startedAt >= DAILY_ENRICH_MAX_RUNTIME_MS) {
       stoppedByTime = true;
       break;
@@ -1711,23 +1694,7 @@ function runDailyData4LibEnrich() {
       }
     } catch (e) {}
 
-    // 방법 B: keywordList -> 핵심 키워드 태그(R열, 상위 5개)
-    let newTags = '';
-    try {
-      const kwData = fetchData4LibJsonServer_('keywordList', { isbn13: isbn, additionalYN: 'N' });
-      apiCalls++;
-      const items = kwData && kwData.response && kwData.response.items;
-      if (Array.isArray(items) && items.length > 0) {
-        const words = [];
-        for (let w = 0; w < items.length && words.length < 5; w++) {
-          const word = String(items[w] && items[w].item && items[w].item.word || '').trim();
-          if (word && words.indexOf(word) === -1) words.push(word);
-        }
-        newTags = words.join(', ');
-      }
-    } catch (e) {}
-
-    if (newKdc || newTags || newDesc) {
+    if (newKdc || newDesc) {
       // 행 밀림 방지: 쓰기 직전에만 짧게 락을 잡고 현재 시트에서 ISBN 일치 행을 재검증
       const writeLock = LockService.getScriptLock();
       let gotLock = false;
@@ -1755,10 +1722,6 @@ function runDailyData4LibEnrich() {
           let rowChanged = false;
           if (newKdc && (!String(targetVals[COL.kdc] || '').trim() || newKdc.length > String(targetVals[COL.kdc] || '').trim().length)) {
             targetVals[COL.kdc] = newKdc;
-            rowChanged = true;
-          }
-          if (newTags && !String(targetVals[COL.tags] || '').trim()) {
-            targetVals[COL.tags] = newTags;
             rowChanged = true;
           }
           if (newDesc && (!String(targetVals[COL.description] || '').trim() || newDesc.length > String(targetVals[COL.description] || '').trim().length)) {
@@ -1876,8 +1839,16 @@ function migrateToUnifiedSheet() {
     out[COL.rating] = cRating >= 0 ? String(r[cRating] || '').trim() : '';
     out[COL.startDate] = cStart >= 0 ? formatDateCell(r[cStart]) : '';
     out[COL.finishDate] = cFinish >= 0 ? formatDateCell(r[cFinish]) : '';
-    out[COL.subject] = cSubject >= 0 ? String(r[cSubject] || '').trim() : '';
-    out[COL.tags] = cTags >= 0 ? String(r[cTags] || '').trim() : '';
+    const mergedRawTags = [
+      cSubject >= 0 ? String(r[cSubject] || '').trim() : '',
+      cTags >= 0 ? String(r[cTags] || '').trim() : ''
+    ].filter(Boolean).join(', ');
+    const cleanTags = [];
+    mergedRawTags.split(/[,，\n#]+/).map(t => t.trim()).filter(Boolean).forEach(t => {
+      if (/^(종이책|e-?book|이북|전자책)$/i.test(t)) return;
+      if (cleanTags.indexOf(t) === -1) cleanTags.push(t);
+    });
+    out[COL.tags] = cleanTags.join(', ');
     out[COL.review] = cReview >= 0 ? String(r[cReview] || '').trim() : '';
     out[COL.memo] = cMemo >= 0 ? String(r[cMemo] || '').trim() : '';
     out[COL.cover] = cCover >= 0 ? String(r[cCover] || '').trim() : '';
@@ -1917,7 +1888,7 @@ function migrateToUnifiedSheet() {
       out[COL.pubYear] = String(r[bIdx('pubyear', 6)] || '').trim();
       out[COL.isbn] = isbn;
       out[COL.ownership] = BOOKMARK_STATUS_VALUE;
-      out[COL.tags] = String(r[bIdx('tags', 7)] || '').trim();
+      out[COL.tags] = String(r[bIdx('tags', 7)] || '').split(/[,，\n#]+/).map(t => t.trim()).filter(t => t && !/^(종이책|e-?book|이북|전자책)$/i.test(t)).filter((t, idx, arr) => arr.indexOf(t) === idx).join(', ');
       out[COL.memo] = String(r[bIdx('memo', 4)] || '').trim();
       out[COL.cover] = String(r[bIdx('cover', 2)] || '').trim();
       out[COL.description] = String(r[bIdx('description', 8)] || '').trim().slice(0, 4500);
@@ -1935,4 +1906,109 @@ function migrateToUnifiedSheet() {
   }
   resetDailyEnrichCursor();
   Logger.log('통합 시트 이관 완료: 백업=' + backupName + ', 총 ' + newRows.length + '행 (북마크 이관=' + migratedBm + ', 내 서재 중복 자동해제=' + skippedOwnedBm + ')');
+}
+
+
+/* =========================================================
+ * [v202] 맞춤형 태그 간략화 엔진 + 일괄 정리 함수 simplifyAllTags()
+ * - 분류 중복 장르·정보나루 일반명사 노이즈·형태 태그 자동 제거
+ * - 확정 대표 태그 11개(SF, 진화·생명, 우주, 기초과학, 페미니즘·젠더, 정치, 사회, 심리·행동, 종교·무신론, 고전, 만화)로 통합
+ * - 퀴어/LGBTQ -> 페미니즘·젠더 통합 (BL과 완전 분리)
+ * - BL 책의 공/수·소재 키워드 및 직접 입력 키워드 안전 보존
+ * ========================================================= */
+const TAG_SYNONYM_RULES_ = [
+  { target: 'SF', re: /^(sf|sf판타지선|장르소설정기간행물|공상과학|사이버펑크|디스토피아|스페이스오페라)$/i },
+  { target: '진화·생명', re: /^(진화|진화론|생명|유전자|이기적\s*유전자|생명과학|생물진화|생물학|다윈|통섭|동물|생태|생태학|환경|바이오|미토콘드리아)$/i },
+  { target: '우주', re: /^(우주|천문학|천체|지구|코스모스|블랙홀|행성)$/i },
+  { target: '기초과학', re: /^(물리학|물리|화학|나노화학|수학|미적분|개념시리즈|양자|양자역학|상대성이론)$/i },
+  { target: '페미니즘·젠더', re: /^(여성|여자|페미니즘|젠더|여성학|퀴어|lgbtq|성소수자|성평등|여권)$/i },
+  { target: '정치', re: /^(정치|정치학|파시즘|민주주의|국가|전쟁|국제정치|외교|정당|선거|지정학)$/i },
+  { target: '사회', re: /^(사회|사회학|사회문제|사회윤리|차별|혐오|노동|인권|불평등|빈곤|계급|공정)$/i },
+  { target: '심리·행동', re: /^(심리|심리학|행동|행동경제|행동경제학|뇌과학|인지|인지심리|설득|습관|정신분석|프로이트)$/i },
+  { target: '종교·무신론', re: /^(종교|기독교|가톨릭|불교|신앙|무신론|창조론|신학)$/i },
+  { target: '고전', re: /^(고전|세계고전|동양고전|서양고전)$/i },
+  { target: '만화', re: /^(만화|그래픽노블|웹툰|코믹스)$/i }
+];
+
+const BL_KEEP_RE_ = /^(bl|미남수|미인수|무심수|단정수|강수|능력수|연상수|연하수|미남공|미인공|강공|무심공|집착공|재벌공|다정공|연하공|연상공|능글공|후회공|광공|재회물|현대물|연예계|오해\/착각|오메가버스|가이드버스|캠퍼스물|사내연애|계약연애|배틀연애|구원물|성장물|일상물|판타지물|사건물|추리물|로맨스|힐링물)$/i;
+
+const NOISE_TAG_RE_ = /^(종이책|e-?book|이북|전자책|문학|서양문학|한국문학|영미문학|일본문학|아동문학|아동청소년|청소년|철학|ㆍ철학|철학이야기|청소년\s*철학|인문학|인문|과학|과학일반|자연과학|과학자|사회과학|역사|에세이|정기간행물|총류|소설|장편소설|단편소설|사람|인간|세계|세상|자신|생각|마음|문제|질문|연구|지식|시간|인생|시대|돋보기|선정|시리즈|the|chapter|개인출간|이야기|책|독서|읽기|공부|대화|자유|문화|사랑|행복|남자|아이|아이들|엄마|아버지|선생님|이름|가지|한국|미국|일본|프랑스|중국|독일|서양|최재천|도킨스|유시민|베르베르|김영하|톨스토이|셰익스피어|세인트클레어|에드워드|트와일라잇|오셀로|레\s*미제라블|삼체|자서전|영화|베스트셀러|추천도서|신간)$/i;
+
+function simplifyTagListServer_(rawTags, kdcCategory, isBlBook) {
+  const tokens = String(rawTags || '')
+    .split(/[,，\n#]+/)
+    .map(t => t.trim())
+    .filter(Boolean);
+
+  const out = [];
+  const pushUnique = (val) => {
+    if (val && out.indexOf(val) === -1) out.push(val);
+  };
+
+  const blMode = isBlBook || /^bl$/i.test(String(kdcCategory || '').trim());
+
+  tokens.forEach(tok => {
+    // 1. BL 책이거나 BL 전용 키워드는 퀴어/젠더와 분리하여 원형 보존
+    if (BL_KEEP_RE_.test(tok)) {
+      if (tok.toLowerCase() === 'bl') return; // 분류에 이미 BL이 있으면 중복 생략, 아니면 유지
+      pushUnique(tok);
+      return;
+    }
+    // 2. 대표 관심 주제 매핑
+    for (let i = 0; i < TAG_SYNONYM_RULES_.length; i++) {
+      if (TAG_SYNONYM_RULES_[i].re.test(tok)) {
+        pushUnique(TAG_SYNONYM_RULES_[i].target);
+        return;
+      }
+    }
+    // 3. 노이즈·분류중복·저자중복 제거
+    if (NOISE_TAG_RE_.test(tok)) return;
+    // BL 책에 직접 입력한 커스텀 키워드는 보존
+    if (blMode && tok.length <= 12) {
+      pushUnique(tok);
+    }
+  });
+
+  return blMode ? out.slice(0, 6) : out.slice(0, 3);
+}
+
+/**
+ * [1회 실행용] 전체_도서_리스트 시트의 기존 태그를 맞춤형 간략화 규칙으로 일괄 정리합니다.
+ * 실행 전 자동으로 백업 탭을 생성하므로 안전합니다.
+ */
+function simplifyAllTags() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(LIBRARY_SHEET_NAME);
+  if (!sheet) throw new Error('전체_도서_리스트 시트를 찾을 수 없습니다.');
+
+  const stamp = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd_HHmm');
+  const backupName = LIBRARY_SHEET_NAME + '_태그백업_' + stamp;
+  if (!ss.getSheetByName(backupName)) {
+    sheet.copyTo(ss).setName(backupName);
+  }
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const range = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length);
+  const vals = range.getValues();
+  let changedRows = 0;
+
+  for (let i = 0; i < vals.length; i++) {
+    const r = vals[i];
+    const orig = String(r[COL.tags] || '').trim();
+    if (!orig) continue;
+    const kdc = String(r[COL.kdc] || '').trim();
+    const isBl = /^bl$/i.test(kdc) || /(^|,)\s*bl\s*(,|$)/i.test(orig);
+    const simplified = simplifyTagListServer_(orig, kdc, isBl).join(', ');
+    if (simplified !== orig) {
+      r[COL.tags] = simplified;
+      changedRows++;
+    }
+  }
+
+  if (changedRows > 0) {
+    range.setValues(vals);
+  }
+  Logger.log('태그 간략화 완료: 백업=' + backupName + ', 정리된 행=' + changedRows + '/' + vals.length);
 }

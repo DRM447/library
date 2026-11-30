@@ -1238,7 +1238,7 @@ function loadBookmarks(shouldEnrich = true) {
 
   if (bmActiveAuthorFilter && bmActiveAuthorFilter !== 'all') {
     const targetAu = bmActiveAuthorFilter.toLowerCase().replace(/\s+/g, '');
-    filtered = filtered.filter(b => normalizeBmPrimaryAuthor_(b.author).toLowerCase().replace(/\s+/g, '') === targetAu);
+    filtered = filtered.filter(b => normalizeBmPrimaryAuthor_(b && b.book ? b.book.author : (b && b.author)).toLowerCase().replace(/\s+/g, '') === targetAu);
   }
   _bmLastFilteredList = filtered.slice();
   if (infoEl) {
@@ -2943,9 +2943,17 @@ async function batchMoveBookmarksToLibrary() {
 let bmActiveAuthorFilter = 'all';
 
 function normalizeBmPrimaryAuthor_(raw) {
-  const s = String(raw || '').trim();
+  let s = String(raw || '').trim();
   if (!s) return '';
-  return s.split(/[,，;\/|]/)[0].replace(/\s*(지음|저|글|그림|옮김|역|편저|감수|엮음)$/g, '').trim();
+  s = s.split(/[,，;\/|]/)[0].trim();
+  s = s.replace(/^(?:지은이|저자|글\s*[·・\/]?\s*그림|글|그림|엮은이|엮음|편저자|편저|원작자|원작|감수|해설|옮긴이|역자)\s*[:：]\s*/g, '').trim();
+  s = s.replace(/\s*\((?:지은이|지음|저자|저|글|그림|엮은이|엮음|편저|원작|감수|옮김|역)\)\s*/g, ' ').trim();
+  let prev = '';
+  while (s !== prev) {
+    prev = s;
+    s = s.replace(/\s+(?:지음|지은이|저자|저|글|그림|옮김|역|편저|감수|엮음|엮은이|원작|외\s*\d*명?|외)\s*$/g, '').trim();
+  }
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 function selectBookmarkAuthorFilter(authorName) {

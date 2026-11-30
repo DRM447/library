@@ -6273,3 +6273,69 @@ textarea:focus-visible {
   max-width: 100% !important;
   overflow-x: auto !important;
 }
+
+
+/* =========================================================
+ * v210: 서브탭 상단 빈 여백 제거 · 환경설정 고정형 심플화
+ * ========================================================= */
+body {
+  position: relative;
+}
+
+/* 관심작가 · 북마크 · 내 서재 상단 빈 여백 제거 */
+.app-tab-authors,
+.app-tab-bookmark,
+.app-tab-library {
+  padding-top: 0 !important;
+}
+.app-tab-head,
+.app-tab-sticky-head {
+  padding-top: 0 !important;
+}
+.tab-brand-top-row {
+  padding: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: -2px !important;
+}
+
+/* 환경설정: 플로팅(fixed) 제거 -> 헤더 우측 상단 고정형(absolute) + 테두리/배경 없는 심플 아이콘 */
+.global-settings-corner {
+  position: absolute !important;
+  top: calc(10px + env(safe-area-inset-top)) !important;
+  right: 12px !important;
+  z-index: 90 !important;
+}
+.global-settings-btn {
+  width: 40px !important;
+  height: 40px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--sec-text) !important;
+  padding: 0 !important;
+}
+.global-settings-btn:hover,
+.global-settings-btn:active {
+  background: transparent !important;
+  color: var(--text) !important;
+  opacity: 0.78;
+}
+.global-settings-btn .settings-dup-badge {
+  left: 0px;
+  bottom: 0px;
+}
+
+
+/* =========================================================
+ * v211: 모든 검색창 브라우저 기본 파란 X 버튼 숨김
+ * ========================================================= */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  display: none !important;
+}

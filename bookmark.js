@@ -1319,10 +1319,9 @@ function loadBookmarks(shouldEnrich = true) {
         <div class="bm-card-top">
           <div style="min-width:0; flex:1;">
             <p class="bm-card-title" title="${escapeHtml(book.title || '')}">${escapeHtml(book.title || '')}</p>
-            <p class="bm-card-sub">${authorHtml}${yearHtml}</p>
+            <p class="bm-card-sub">${authorHtml}${yearHtml}${aladinBtnHtml}</p>
           </div>
           <div class="bm-card-top-actions">
-            ${aladinBtnHtml}
             ${moreBtnHtml}
           </div>
         </div>

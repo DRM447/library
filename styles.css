@@ -6339,3 +6339,120 @@ input[type="search"]::-webkit-search-results-decoration {
   appearance: none !important;
   display: none !important;
 }
+
+
+/* =========================================================
+ * v213: 내 서재 필터 닫기 보장 · 태그/저자별 행 통일 · 북마크 알라딘 아이콘 위치 이동
+ * ========================================================= */
+.mylib-filter-drawer.hidden {
+  display: none !important;
+}
+.ridi-filter-footer {
+  position: relative;
+  z-index: 5;
+}
+
+/* 내 서재 · 북마크 공통 상시 고정 태그/저자별 바 통일 규격 */
+.bm-unified-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 2px 0;
+}
+.bm-unified-filter-row.hidden {
+  display: none !important;
+}
+.bm-filter-row-label {
+  width: 38px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sec-text);
+  white-space: nowrap;
+}
+.bm-unified-filter-row .bm-tag-filter-bar {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+}
+.bm-unified-filter-row .bm-tag-expand-btn {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+/* 북마크 카드 알라딘 아이콘: ... 메뉴와 분리해 저자/출간연도 옆에 깔끔하게 인라인 배치 */
+.bm-card-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.bm-card-sub .bm-card-aladin-btn {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 18px !important;
+  height: 18px !important;
+  margin-left: 6px;
+  padding: 0 !important;
+  border-radius: 5px;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.bm-card-sub .bm-card-aladin-btn img {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 4px;
+  display: block;
+}
+
+
+/* =========================================================
+ * v214: ... 바텀시트 아래->위 부드러운 애니메이션 · 버벅임 제거 · 터치 히트박스 확대
+ * ========================================================= */
+@keyframes bottomSheetSlideUp {
+  from {
+    transform: translate3d(-50%, 100%, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.quick-popover-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(15, 23, 42, 0.42) !important;
+}
+
+.quick-popover-menu.action-bottom-sheet {
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 0 !important;
+  transform: translate3d(-50%, 100%, 0);
+  transition: none !important;
+  will-change: transform;
+}
+
+.quick-popover-menu.action-bottom-sheet:not(.hidden) {
+  animation: bottomSheetSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  transform: translate3d(-50%, 0, 0) !important;
+}
+
+/* ... 더보기 버튼 실제 터치 영역 확대 + 모바일 300ms 지연 제거 */
+.mylib-card-more-btn,
+.bm-card-more-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  margin: -6px -6px -6px 0;
+  position: relative;
+  z-index: 4;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

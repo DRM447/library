@@ -990,6 +990,7 @@ function handleBookmarkCardPointerDown(ev, isbn) {
   cancelBookmarkCardLongPress();
   bmLongPressTimer = setTimeout(() => {
     bmLongPressTriggered = true;
+        setTimeout(() => { bmLongPressTriggered = false; }, 350);
     if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
     enterBookmarkMultiSelectMode(String(isbn));
   }, 480);
@@ -1252,6 +1253,7 @@ function loadBookmarks(shouldEnrich = true) {
     return;
   }
 
+  const _bmFrag = document.createDocumentFragment();
   filtered.forEach(({ book }) => {
     const isbnStr = String(book.isbn || '');
     const isSelected = bmMultiSelectMode && bmSelectedIsbns.has(isbnStr);
@@ -1352,8 +1354,8 @@ function loadBookmarks(shouldEnrich = true) {
     const authorBtn = item.querySelector('.bm-card-author-btn');
     if (authorBtn && primaryAuthor) {
       authorBtn.onclick = (e) => {
-        e.stopPropagation();
         if (bmMultiSelectMode || bmLongPressTriggered) return;
+        e.stopPropagation();
         searchFollowedAuthorFromBookmark(primaryAuthor);
       };
     }
@@ -1361,8 +1363,8 @@ function loadBookmarks(shouldEnrich = true) {
     const descEl = item.querySelector('.bm-card-desc');
     if (descEl) {
       descEl.onclick = (e) => {
+        if (bmMultiSelectMode || bmLongPressTriggered) return;
         e.stopPropagation();
-        if (bmMultiSelectMode) return;
         descEl.classList.toggle('is-expanded');
       };
     }
@@ -1374,8 +1376,8 @@ function loadBookmarks(shouldEnrich = true) {
 
     item.querySelectorAll('.bm-card-subject-chip').forEach(chipBtn => {
       chipBtn.onclick = (e) => {
+        if (bmMultiSelectMode || bmLongPressTriggered) return;
         e.stopPropagation();
-        if (bmMultiSelectMode) return;
         const subj = chipBtn.getAttribute('data-bm-subj');
         if (subj) selectBookmarkTagFilter(subj);
       };
@@ -1383,8 +1385,8 @@ function loadBookmarks(shouldEnrich = true) {
 
     item.querySelectorAll('.bm-card-tag-chip').forEach(chipBtn => {
       chipBtn.onclick = (e) => {
+        if (bmMultiSelectMode || bmLongPressTriggered) return;
         e.stopPropagation();
-        if (bmMultiSelectMode) return;
         const tag = chipBtn.getAttribute('data-bm-tag');
         if (!tag) return;
         if (hasAnySubject) {
@@ -1412,8 +1414,9 @@ function loadBookmarks(shouldEnrich = true) {
       updateBookmarkMultiSelectBar();
       item.classList.toggle('is-selected', bmSelectedIsbns.has(isbnStr));
     };
-    container.appendChild(item);
+    _bmFrag.appendChild(item);
   });
+  container.appendChild(_bmFrag);
 
   if (shouldEnrich) {
     enrichMissingBookmarkMeta();

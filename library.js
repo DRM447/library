@@ -1147,22 +1147,30 @@ function handleMyLibSearchInput() {
 
  function positionQuickPopover(anchorEl) {
    const menu = document.getElementById('quickPopoverMenu');
+   const backdrop = document.getElementById('quickPopoverBackdrop');
    if (!menu) return;
    if (!menu.querySelector('.bottom-sheet-handle')) {
      const handle = document.createElement('div');
      handle.className = 'bottom-sheet-handle';
      menu.insertBefore(handle, menu.firstChild);
    }
+   if (backdrop) {
+     backdrop.classList.remove('hidden');
+     backdrop.style.display = '';
+   }
    menu.style.left = '';
    menu.style.top = '';
+   menu.style.display = '';
    menu.style.visibility = 'visible';
    menu.classList.remove('hidden');
-   requestAnimationFrame(() => menu.classList.add('open'));
+   menu.classList.add('open');
  }
 
  function closeQuickPopover() {
-   document.getElementById('quickPopoverBackdrop')?.classList.add('hidden');
-   const qm = document.getElementById('quickPopoverMenu'); if (qm) { qm.classList.remove('open'); qm.classList.add('hidden'); }
+   const bd = document.getElementById('quickPopoverBackdrop');
+   if (bd) { bd.classList.add('hidden'); bd.style.display = 'none'; }
+   const qm = document.getElementById('quickPopoverMenu');
+   if (qm) { qm.classList.remove('open'); qm.classList.add('hidden'); qm.style.display = 'none'; }
  }
 
 
@@ -4061,6 +4069,8 @@ function openBatchEditSheet(mode) {
   }
   if (titleEl) titleEl.textContent = `선택한 책 ${count}권 일괄 수정`;
   if (hintEl) hintEl.textContent = _activeBatchEditMode === 'bookmark' ? '추가할 태그를 입력하세요' : '변경할 항목만 선택하세요';
+  const applyBtn = document.getElementById('myLibBatchApplyBtn');
+  if (applyBtn) applyBtn.textContent = `선택한 ${count}권 일괄 적용`;
   overlay.classList.add('open');
   refreshIcons(overlay);
 }
@@ -4449,26 +4459,43 @@ function selectAuthorFromSheet(authorName) {
 /* =========================================================
  * v213: BL소설 내 모든 태그 자동 BL전용 처리 + 내 서재 저자별 상시 바
  * ========================================================= */
+let _v217BlOnlyCacheKey = '';
+let _v217BlOnlyCacheSet = new Set();
 function getBlOnlyTagSet_() {
+  const owned = Array.isArray(myOwnedBooks) ? myOwnedBooks : [];
+  const bms = typeof getBookmarks === 'function' ? getBookmarks() : [];
+  const key = `${owned.length}:${bms.length}`;
+  if (key === _v217BlOnlyCacheKey && _v217BlOnlyCacheSet) return _v217BlOnlyCacheSet;
   const blTags = new Set();
   const nonBlTags = new Set();
-  const allBooks = [
-    ...(Array.isArray(myOwnedBooks) ? myOwnedBooks : []),
-    ...(typeof getBookmarks === 'function' ? getBookmarks() : [])
-  ];
-  allBooks.forEach(b => {
-    if (!b) return;
+  for (let i = 0; i < owned.length; i++) {
+    const b = owned[i];
+    if (!b || !b.tags) continue;
     const isBl = typeof isBlBookClient === 'function' && isBlBookClient(b);
-    const list = String(b.tags || '').split(/[,，\n#]+/).map(t => t.trim()).filter(Boolean);
-    list.forEach(t => {
+    const list = String(b.tags).split(/[,，\n#]+/);
+    for (let j = 0; j < list.length; j++) {
+      const t = list[j].trim();
+      if (!t) continue;
       if (isBl) blTags.add(t);
       else nonBlTags.add(t);
-    });
-  });
+    }
+  }
+  for (let i = 0; i < bms.length; i++) {
+    const b = bms[i];
+    if (!b || !b.tags) continue;
+    const isBl = typeof isBlBookClient === 'function' && isBlBookClient(b);
+    const list = String(b.tags).split(/[,，\n#]+/);
+    for (let j = 0; j < list.length; j++) {
+      const t = list[j].trim();
+      if (!t) continue;
+      if (isBl) blTags.add(t);
+      else nonBlTags.add(t);
+    }
+  }
   const only = new Set();
-  blTags.forEach(t => {
-    if (!nonBlTags.has(t)) only.add(t);
-  });
+  blTags.forEach(t => { if (!nonBlTags.has(t)) only.add(t); });
+  _v217BlOnlyCacheKey = key;
+  _v217BlOnlyCacheSet = only;
   return only;
 }
 
@@ -4571,3 +4598,83 @@ if (_v213OrigSetStatus2) {
     return res;
   };
 }
+
+
+/* =========================================================
+ * v216: 내 서재 카드 롱프레스(터치/마우스) 멀티선택 바인딩
+ * ========================================================= */
+(function initMyLibCardLongPressDelegation() {
+  function attach() {
+    const listEl = document.getElementById('myLibList');
+    if (!listEl || listEl.dataset.lpBound === '1') return;
+    listEl.dataset.lpBound = '1';
+
+    let lpTimer = null;
+    let startX = 0;
+    let startY = 0;
+
+    function clearLp() {
+      if (lpTimer) {
+        clearTimeout(lpTimer);
+        lpTimer = null;
+      }
+    }
+
+    function startLp(ev, clientX, clientY) {
+      if (myLibDuplicatesMode || myLibMultiSelectMode) return;
+      const target = ev.target;
+      if (!target || target.closest('button, a, input, select')) return;
+      const card = target.closest('.mylib-item[data-book-idx]');
+      if (!card) return;
+      const idx = Number(card.getAttribute('data-book-idx'));
+      if (!Number.isFinite(idx)) return;
+
+      myLibLongPressTriggered = false;
+      startX = clientX;
+      startY = clientY;
+      clearLp();
+      lpTimer = setTimeout(() => {
+        lpTimer = null;
+        myLibLongPressTriggered = true;
+        setTimeout(() => { myLibLongPressTriggered = false; }, 350);
+        const b = myOwnedBooks[idx];
+        if (!b) return;
+        if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
+        enterMyLibMultiSelectMode(b.row);
+      }, 450);
+    }
+
+    listEl.addEventListener('touchstart', (ev) => {
+      if (!ev.touches || ev.touches.length !== 1) return;
+      startLp(ev, ev.touches[0].clientX, ev.touches[0].clientY);
+    }, { passive: true });
+
+    listEl.addEventListener('touchmove', (ev) => {
+      if (!lpTimer || !ev.touches || !ev.touches[0]) return;
+      if (Math.hypot(ev.touches[0].clientX - startX, ev.touches[0].clientY - startY) > 14) {
+        clearLp();
+      }
+    }, { passive: true });
+
+    listEl.addEventListener('touchend', clearLp, { passive: true });
+    listEl.addEventListener('touchcancel', clearLp, { passive: true });
+
+    listEl.addEventListener('mousedown', (ev) => {
+      if (ev.button !== 0) return;
+      startLp(ev, ev.clientX, ev.clientY);
+    });
+    listEl.addEventListener('mousemove', (ev) => {
+      if (!lpTimer) return;
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 14) clearLp();
+    });
+    listEl.addEventListener('mouseup', clearLp);
+    listEl.addEventListener('mouseleave', clearLp);
+    window.addEventListener('scroll', clearLp, { passive: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attach);
+  } else {
+    attach();
+  }
+})();

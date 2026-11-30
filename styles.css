@@ -672,9 +672,7 @@
  }
  .memo-modal-overlay.open { display: flex; }
  body:has(.memo-modal-overlay.open) { overflow: hidden; }
- body:has(.memo-modal-overlay.open) > :not(.memo-modal-overlay):not(.toast-banner):not(.bottom-sheet-overlay):not(.quick-popover-backdrop):not(.quick-popover-menu) {
- pointer-events: none !important;
- }
+ /* v217: removed expensive global body:has() > :not() selector for mobile perf */
  .memo-modal-box {
  width: 100%; max-width: 440px; background: #ffffff; border-radius: 20px; padding: 20px;
  box-shadow: 0 20px 40px rgba(0,0,0,0.2); border: 1px solid var(--border); max-height: 88dvh; overflow-y: auto;
@@ -6045,16 +6043,6 @@ body[data-tab="search"] .global-settings-corner {
   opacity: 0.78;
 }
 
-/* 모바일 입력 자동 줌 방지 (iOS Safari 16px 하한) */
-input[type="text"],
-input[type="search"],
-input[type="url"],
-input[type="password"],
-input[type="date"],
-textarea,
-select {
-  font-size: 16px !important;
-}
 
 /* 키보드 포커스 접근성 */
 button:focus-visible,
@@ -6390,7 +6378,7 @@ input[type="search"]::-webkit-search-results-decoration {
   gap: 2px;
 }
 .bm-card-sub .bm-card-aladin-btn {
-  position: static !important;
+  position: relative !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -6455,4 +6443,81 @@ input[type="search"]::-webkit-search-results-decoration {
   z-index: 4;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+
+/* =========================================================
+ * v216: 일괄 수정 바텀시트 z-index 겹침 해결 + 북마크 멀티선택 카드 전체 터치 보장
+ * ========================================================= */
+.app-tab-view .mylib-multiselect-bar {
+  z-index: 140 !important;
+}
+body:has(.bottom-sheet-overlay.open) .mylib-multiselect-bar,
+body:has(.memo-modal-overlay.open) .mylib-multiselect-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.bottom-sheet-overlay {
+  z-index: 2400 !important;
+}
+.quick-popover-backdrop {
+  z-index: 2450 !important;
+}
+.quick-popover-menu.action-bottom-sheet {
+  z-index: 2460 !important;
+}
+.memo-modal-overlay {
+  z-index: 2500 !important;
+}
+
+
+/* =========================================================
+ * v217: 모바일 스크롤 버벅임 전면 해소 · ... 버튼 반응성 보장
+ * ========================================================= */
+/* 1. 고정 바·오버레이의 무거운 backdrop-filter blur 제거 (안드로이드 60~120fps 확보) */
+.app-bottom-nav,
+.ms-top-bar,
+.bottom-sheet-overlay,
+.memo-modal-overlay,
+.quick-popover-backdrop,
+.quick-sites-backdrop,
+.nav-add-pop-backdrop,
+#recentSearchArea,
+#liveOwnedDropdown {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.app-bottom-nav {
+  background: rgba(255, 255, 255, 0.98) !important;
+}
+
+/* 2. 긴 도서 리스트 오프스크린 렌더링 생략 (레이아웃/페인트 비용 대폭 절감) */
+.mylib-item,
+.bm-card-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 112px;
+}
+
+/* 3. 알라딘 인라인 아이콘의 44px ::after 오버레이 비활성화 */
+.bm-card-sub .bm-card-aladin-btn::after {
+  display: none !important;
+}
+
+/* 4. 북마크·내 서재 ... 버튼 최상위 터치 보장 */
+.mylib-item-right-ctrl,
+.bm-card-top-actions {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto !important;
+}
+.mylib-card-more-btn,
+.bm-card-more-btn {
+  position: relative !important;
+  z-index: 6 !important;
+  pointer-events: auto !important;
+  cursor: pointer;
+}
+.mylib-card-more-btn svg,
+.bm-card-more-btn svg {
+  pointer-events: none;
 }

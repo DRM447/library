@@ -1022,17 +1022,18 @@ function searchOwnedBookByIndex(idx) {
 
     </div>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openOwnedEditModalByIndex(${idx});">
-      <span>수정</span>
-    </button>
-    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); quickDeleteOwnedByIndex(${idx});">
-      <span>서재에서 삭제</span>
-    </button>
-    <div class="quick-popover-divider"></div>
     <div class="quick-popover-section-label">독서상태</div>
     <div class="quick-popover-status-grid">${statusBtns}</div>
     <div class="quick-popover-section-label" style="margin-top:2px;">소장 상태</div>
     <div class="quick-popover-status-grid">${ownBtns}</div>
+    <div class="quick-popover-divider"></div>
+    <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); quickDeleteOwnedByIndex(${idx});">
+      <span>서재에서 삭제</span>
+    </button>
+    <div class="quick-popover-divider"></div>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openOwnedEditModalByIndex(${idx});">
+      <span>수정</span>
+    </button>
   `;
   backdrop.classList.remove('hidden');
   positionQuickPopover(ev.currentTarget);

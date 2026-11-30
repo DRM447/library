@@ -1003,15 +1003,15 @@ function openBookmarkMorePopover(ev, isbn, hasOwned) {
 
     </div>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openMemoModalForIsbn('${safeIsbn}');">
-      <span>수정</span>
-    </button>
     ${!hasOwned ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); moveBookmarkToLibraryByIsbn('${safeIsbn}');">
       <span>내 서재에 추가</span>
     </button>` : ''}
-    <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); removeBookmark('${safeIsbn}');">
       <span>북마크 해제</span>
+    </button>
+    <div class="quick-popover-divider"></div>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); openMemoModalForIsbn('${safeIsbn}');">
+      <span>수정</span>
     </button>
   `;
   backdrop.classList.remove('hidden');
@@ -2109,13 +2109,13 @@ function openFollowedAuthorMorePopover(ev, authorName) {
 
     </div>
     <div class="quick-popover-divider"></div>
-    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">
-      <span>${_authorEditModeSet.has(authorName) ? '수정 끝내기' : '수정'}</span>
-    </button>
     ${getHiddenBooksForAuthor(authorName).length > 0 ? `<button type="button" class="quick-popover-item" onclick="closeQuickPopover(); restoreHiddenBooksForAuthor('${safe}');"><span>숨긴 책 ${getHiddenBooksForAuthor(authorName).length}권 복원</span></button>` : ''}
-    <div class="quick-popover-divider"></div>
     <button type="button" class="quick-popover-item danger" onclick="closeQuickPopover(); toggleFollowAuthorByName('${safe}');">
       <span>구독 해제</span>
+    </button>
+    <div class="quick-popover-divider"></div>
+    <button type="button" class="quick-popover-item" onclick="closeQuickPopover(); toggleAuthorEditMode('${safe}');">
+      <span>${_authorEditModeSet.has(authorName) ? '수정 끝내기' : '수정'}</span>
     </button>
   `;
   backdrop.classList.remove('hidden');

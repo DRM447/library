@@ -160,13 +160,6 @@ let myLibScrollIdleTimer = null;
  
  }
 
- function openRatingBreakdownModal(initialStar = 'all') {
- selectedRatingBreakdownStar = initialStar;
- renderRatingBreakdownModal();
- document.getElementById('ratingBreakdownModalOverlay').classList.add('open');
- pushModalHistory('ratingBreakdown');
- refreshIcons();
- }
 
  function closeRatingBreakdownModal() {
  document.getElementById('ratingBreakdownModalOverlay').classList.remove('open');
@@ -299,11 +292,6 @@ function openMyLibraryModal(openSetup = false, initialStatus = null, _fromTab = 
  stack.classList.toggle('open', willOpen);
  }
 
- function openAddBookWithSearch() {
- toggleMyLibFabMenu(false);
- openOwnedEditModal(null);
- setTimeout(() => document.getElementById('ownedInputTitle')?.focus(), 80);
- }
 
  function openAddBookWithBarcode() {
  toggleMyLibFabMenu(false);
@@ -709,10 +697,6 @@ function handleMyLibSearchInput() {
    renderMyLibSubjectFilterBar();
  }
 
- function toggleMyLibSubjectExpand() {
-   myLibSubjectExpanded = !myLibSubjectExpanded;
-   syncMyLibSubjectExpandBtn();
- }
 
  function syncMyLibSubjectExpandBtn() {
    const bar = document.getElementById('myLibSubjectFilterBar');
@@ -832,24 +816,6 @@ function handleMyLibSearchInput() {
    toggleOwnedEditSubject(val);
  }
 
- function handleOwnedSubjectEnter() {
-   const inp = document.getElementById('ownedSubjectSearchInput');
-   const q = (inp?.value || '').trim();
-   if (!q) return;
-   const qCompact = q.toLowerCase().replace(/\s+/g, '');
-   const shared = getAllSharedSubjects().map(x => x.name);
-   const exact = shared.find(s => s.toLowerCase().replace(/\s+/g, '') === qCompact);
-   if (exact) {
-     toggleOwnedEditSubject(exact);
-     return;
-   }
-   const partial = shared.filter(s => s.toLowerCase().includes(q.toLowerCase()) && !ownedEditSubjectsList.includes(s));
-   if (partial.length === 1) {
-     toggleOwnedEditSubject(partial[0]);
-     return;
-   }
-   addNewOwnedSubjectFromInput();
- }
 
  function getFilteredOwnedBooks() {
  const q = (document.getElementById('myLibSearchInput')?.value || '').trim().toLowerCase();
@@ -1141,9 +1107,6 @@ function handleMyLibSearchInput() {
    document.getElementById('myLibManageSheetOverlay')?.classList.remove('open');
  }
 
- function openGoogleSheetDirect() {
-   window.open(DEFAULT_GOOGLE_SHEET_VIEW_URL, '_blank', 'noopener');
- }
 
  function positionQuickPopover(anchorEl) {
    const menu = document.getElementById('quickPopoverMenu');
@@ -1174,16 +1137,6 @@ function handleMyLibSearchInput() {
  }
 
 
-function searchOwnedBookByIndex(idx) {
-  const b = myOwnedBooks[idx];
-  if (!b) return;
-  const q = String(b.isbn || b.title || '').trim();
-  if (!q) return;
-  if (typeof switchAppTab === 'function') switchAppTab('search', { skipFocus: true });
-  const inp = document.getElementById('searchInput');
-  if (inp) inp.value = q;
-  if (typeof executeSearch === 'function') executeSearch(q);
-}
 
  function openCardQuickActionPopover(ev, idx) {
   ev.stopPropagation();
@@ -1246,10 +1199,12 @@ async function quickChangeOwnedOwnership(idx, mode) {
   closeQuickPopover();
   const b = myOwnedBooks[idx];
   if (!b) return;
-  const labelMap = { owned: '소장', borrowed: '대여중', returned: '반납', sold: '판매' };
+  const labelMap = { owned: '소장', borrowed: '대여 중', returned: '반납', sold: '판매' };
   const isBorrowed = (mode === 'borrowed');
   const isReturned = (mode === 'returned');
   const isSold = (mode === 'sold');
+  const prevBook = { ...b };
+  const prevBorrowed = isOwnedBorrowed(b);
   const updatedBook = {
     ...b,
     isEbook: isOwnedEbook(b),
@@ -1260,23 +1215,40 @@ async function quickChangeOwnedOwnership(idx, mode) {
     borrowSource: isSold ? '' : (b.borrowSource || b.source || ''),
     dueDate: isBorrowed ? (b.dueDate || '') : ''
   };
+
+  // v218 P0: 낙관적 UI 즉시 반영
   setOwnedBorrowFlag(updatedBook, isBorrowed);
+  myOwnedBooks[idx] = updatedBook;
+  saveOwnedBooksToCache(myOwnedBooks);
+  rebuildOwnedBooksIndex();
+  refreshOwnedUIEverywhere();
+  renderHomeReadingDashboard();
+  showToast(`'${formatOwnedTitle(b)}' 상태를 '${labelMap[mode]}'(으)로 변경했어요.`, 'success');
+
   try {
     const res = await sendSheetPost({
       target: 'library',
       action: 'lib_update',
-      row: b.row,
-      origTitle: b.title,
-      origAuthor: b.author,
-      origIsbn: b.isbn,
-      origIsEbook: isOwnedEbook(b),
+      row: prevBook.row,
+      origTitle: prevBook.title,
+      origAuthor: prevBook.author,
+      origIsbn: prevBook.isbn,
+      origIsEbook: isOwnedEbook(prevBook),
       book: updatedBook
     });
-    if (res && res.status === 'ok') {
-      showToast(`'${formatOwnedTitle(b)}' 상태를 '${labelMap[mode]}'(으)로 변경했어요.`, 'success');
+    if (!res || res.status !== 'ok') {
+      throw new Error((res && res.message) || 'update_failed');
     }
   } catch (e) {
-    showToast('소장 상태 변경에 실패했습니다.', 'error');
+    setOwnedBorrowFlag(prevBook, prevBorrowed);
+    if (myOwnedBooks[idx] && myOwnedBooks[idx].row === prevBook.row) {
+      myOwnedBooks[idx] = prevBook;
+    }
+    saveOwnedBooksToCache(myOwnedBooks);
+    rebuildOwnedBooksIndex();
+    refreshOwnedUIEverywhere();
+    renderHomeReadingDashboard();
+    showToast('소장 상태 저장에 실패해 되돌렸습니다.', 'error');
   }
 }
 
@@ -1284,49 +1256,45 @@ async function quickChangeOwnedStatus(idx, newStatus) {
    closeQuickPopover();
    const b = myOwnedBooks[idx];
    if (!b) return;
+   const prevBook = { ...b };
    const today = getTodayDateStr();
    const updatedBook = { ...b, status: newStatus };
    if (newStatus === '읽는 중' && !updatedBook.startDate) updatedBook.startDate = today;
    if (newStatus === '완독' && !updatedBook.finishDate) updatedBook.finishDate = today;
+
+   // v218 P0: 낙관적 UI 즉시 반영
+   myOwnedBooks[idx] = updatedBook;
+   saveOwnedBooksToCache(myOwnedBooks);
+   rebuildOwnedBooksIndex();
+   refreshOwnedUIEverywhere();
+   renderHomeReadingDashboard();
+   showToast(`'${formatOwnedTitle(b)}' 상태를 '${newStatus}'(으)로 변경했어요.`, 'success');
+
    try {
      const res = await sendSheetPost({
        target: 'library',
        action: 'lib_update',
-       row: b.row,
-       origTitle: b.title,
-       origAuthor: b.author,
+       row: prevBook.row,
+       origTitle: prevBook.title,
+       origAuthor: prevBook.author,
        book: updatedBook
      });
-     if (res && res.status === 'ok') {
-       showToast(`'${formatOwnedTitle(b)}' 상태를 '${newStatus}'(으)로 변경했어요.`, 'success');
+     if (!res || res.status !== 'ok') {
+       throw new Error((res && res.message) || 'update_failed');
      }
    } catch (e) {
-     showToast('상태 변경에 실패했습니다.', 'error');
+     if (myOwnedBooks[idx] && myOwnedBooks[idx].row === prevBook.row) {
+       myOwnedBooks[idx] = prevBook;
+     }
+     saveOwnedBooksToCache(myOwnedBooks);
+     rebuildOwnedBooksIndex();
+     refreshOwnedUIEverywhere();
+     renderHomeReadingDashboard();
+     showToast('상태 저장에 실패해 되돌렸습니다.', 'error');
    }
  }
 
- function handleMyLibCardPointerDown(ev, idx) {
-   if (myLibDuplicatesMode || myLibMultiSelectMode || isMyLibActivelyScrolling) return;
-   if (ev.target.closest('button')) return;
-   myLibLongPressTriggered = false;
-   myLibLongPressStartX = ev.clientX;
-   myLibLongPressStartY = ev.clientY;
-   cancelMyLibCardLongPress();
-   myLibLongPressTimer = setTimeout(() => {
-     myLibLongPressTriggered = true;
-     const b = myOwnedBooks[idx];
-     if (!b) return;
-     if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
-     enterMyLibMultiSelectMode(b.row);
-   }, 480);
- }
 
- function handleMyLibCardPointerMove(ev) {
-   if (!myLibLongPressTimer) return;
-   if (Math.hypot(ev.clientX - myLibLongPressStartX, ev.clientY - myLibLongPressStartY) > 6) {
-     cancelMyLibCardLongPress();
-   }
- }
 
  function cancelMyLibCardLongPress() {
    if (myLibLongPressTimer) {
@@ -1380,14 +1348,6 @@ async function quickChangeOwnedStatus(idx, newStatus) {
    renderBatchEditPanelUI();
  }
 
- function toggleBatchEditPanel(forceState) {
-   if (myLibSelectedRows.size === 0 && forceState !== false) {
-     showToast('수정할 책을 먼저 선택해 주세요.', 'info');
-     return;
-   }
-   batchEditState.open = (typeof forceState === 'boolean') ? forceState : !batchEditState.open;
-   renderBatchEditPanelUI();
- }
 
  function toggleBatchEditField(field, val) {
    batchEditState[field] = (batchEditState[field] === val) ? '' : val;
@@ -1631,101 +1591,9 @@ async function quickChangeOwnedStatus(idx, newStatus) {
    renderMyLibraryList(false);
  }
 
- async function batchUpdateSelectedOwnership(mode) {
-   const targets = myOwnedBooks.filter(b => myLibSelectedRows.has(b.row));
-   if (targets.length === 0) { showToast('선택된 책이 없어요.', 'info'); return; }
-   const labelMap = { owned: '소장', borrowed: '대여중', returned: '반납', sold: '판매' };
-   const label = labelMap[mode] || mode;
-   let okCount = 0;
-   showToast(`${targets.length}권을 '${label}' 상태로 변경 중...`, 'info');
-   for (const b of targets) {
-     const isBorrowed = (mode === 'borrowed');
-     const isReturned = (mode === 'returned');
-     const isSold = (mode === 'sold');
-     const updatedBook = {
-       ...b,
-       isEbook: isOwnedEbook(b),
-       isBorrowed,
-       isReturned,
-       isSold,
-       source: isSold ? '' : (b.source || b.borrowSource || ''),
-       borrowSource: isSold ? '' : (b.borrowSource || b.source || ''),
-       dueDate: isBorrowed ? (b.dueDate || '') : ''
-     };
-     setOwnedBorrowFlag(updatedBook, isBorrowed);
-     try {
-       const res = await sendSheetPost({
-         target: 'library',
-         action: 'lib_update',
-         row: b.row,
-         origTitle: b.title,
-         origAuthor: b.author,
-         origIsbn: b.isbn,
-         origIsEbook: isOwnedEbook(b),
-         book: updatedBook
-       });
-       if (res && res.status === 'ok') okCount++;
-     } catch (e) {}
-   }
-   exitMyLibMultiSelectMode();
-   showToast(`${okCount}권을 '${label}'(으)로 변경했어요.`, 'success');
- }
 
- async function batchUpdateSelectedStatus(newStatus) {
-   const targets = myOwnedBooks.filter(b => myLibSelectedRows.has(b.row));
-   if (targets.length === 0) { showToast('선택된 책이 없어요.', 'info'); return; }
-   const today = getTodayDateStr();
-   let okCount = 0;
-   showToast(`${targets.length}권의 상태를 '${newStatus}'(으)로 변경 중...`, 'info');
-   for (const b of targets) {
-     const updatedBook = { ...b, status: newStatus };
-     if (newStatus === '읽는 중' && !updatedBook.startDate) updatedBook.startDate = today;
-     if (newStatus === '완독' && !updatedBook.finishDate) updatedBook.finishDate = today;
-     try {
-       const res = await sendSheetPost({
-         target: 'library',
-         action: 'lib_update',
-         row: b.row,
-         origTitle: b.title,
-         origAuthor: b.author,
-         book: updatedBook
-       });
-       if (res && res.status === 'ok') okCount++;
-     } catch (e) {}
-   }
-   exitMyLibMultiSelectMode();
-   showToast(`${okCount}권을 '${newStatus}'(으)로 변경했어요.`, 'success');
- }
 
  
- async function batchUpdateSelectedTags() {
-   const targets = myOwnedBooks.filter(b => myLibSelectedRows.has(b.row));
-   if (targets.length === 0) { showToast('선택된 책이 없어요.', 'info'); return; }
-   const raw = await showAppPrompt(`선택한 ${targets.length}권에 추가할 태그를 입력하세요 (쉼표 또는 띄어쓰기로 구분):`, '', { title: '태그 일괄 추가', placeholder: '예: 소설, 추천' });
-   if (raw === null) return;
-   const newTags = raw.split(/[,\s]+/).map(t => t.replace(/^#+/, '').trim()).filter(Boolean);
-   if (newTags.length === 0) return;
-   let okCount = 0;
-   showToast(`${targets.length}권에 태그 추가 중...`, 'info');
-   for (const b of targets) {
-     const existing = String(b.tags || '').split(',').map(t => t.trim()).filter(Boolean);
-     const merged = existing.slice();
-     newTags.forEach(t => { if (!merged.includes(t)) merged.push(t); });
-     try {
-       const res = await sendSheetPost({
-         target: 'library',
-         action: 'lib_update',
-         row: b.row,
-         origTitle: b.title,
-         origAuthor: b.author,
-         book: { ...b, tags: merged.join(', ') }
-       });
-       if (res && res.status === 'ok') okCount++;
-     } catch (e) {}
-   }
-   exitMyLibMultiSelectMode();
-   showToast(`${okCount}권에 태그(#${newTags.join(', #')})를 추가했어요.`, 'success');
- }
 
 
  async function batchDeleteSelectedBooks() {
@@ -1765,42 +1633,7 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  renderMyLibraryList(false);
  }
 
- function searchFromMyLibraryByIndex(idx) {
- const b = myOwnedBooks[idx];
- if (!b) return;
- const cleanTitle = String(b.title || '')
- .replace(/^\d{1,3}\s+(?=\D)/, '')
- .replace(/\([^)]*\)/g, '')
- .trim();
- closeMyLibraryModal();
- document.getElementById('liveOwnedDropdown').classList.add('hidden');
- document.getElementById('searchInput').value = cleanTitle;
- executeSearch(cleanTitle);
- }
 
- function openOwnedAddModalForSearchIndex(index) {
- const item = currentBooksList[index];
- if (!item || !item.doc) return;
- const doc = item.doc;
- const parsedPeople = splitAuthorAndTranslator(doc.authors || '');
- openOwnedEditModal({
- mode: 'add',
- book: {
- title: doc.bookname || '',
- author: parsedPeople.author,
- translator: parsedPeople.translator,
- publisher: doc.publisher || '',
- tags: extractTagsFromDoc(doc).join(', '),
- series: '', memo: '', status: '예정', rating: '',
- isbn: String(doc.isbn13 || doc.isbn || ''),
- pubYear: doc.publication_year || '',
- cover: doc.bookImageURL || '',
- description: doc.description || '',
- kdc: doc.class_nm || '',
- finishDate: '', review: ''
- }
- });
- }
 
  function openOwnedAddModalForCurrent() {
  if (!currentSelectedBook) {
@@ -2227,9 +2060,6 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  refreshOwnedModeDependentFields();
  }
 
- function toggleOwnedEbookSwitch() {
- setOwnedEbookToggle(!selectedOwnedIsEbook);
- }
 
  function syncOwnedOwnershipButtonsUI() {
  const isOwnedMode = !selectedOwnedIsBorrowed && !selectedOwnedIsSold && !selectedOwnedIsReturned;
@@ -2291,50 +2121,7 @@ async function quickChangeOwnedStatus(idx, newStatus) {
  return (div.textContent || div.innerText || '').trim();
  }
 
- function formatKdcFromDoc(doc) {
- if (!doc) return '';
- const no = String(doc.class_no || '').trim();
- const nm = String(doc.class_nm || '').trim();
- if (no && nm) return `${no} · ${nm}`;
- return nm || no || '';
- }
 
- function summarizeLoanInfoFromDtlResponse(data, doc) {
- const parts = [];
- const loanInfo = data?.response?.loanInfo;
- let totalCnt = 0;
- let ranking = '';
- let topAge = '';
- let topGender = '';
-
- if (Array.isArray(loanInfo)) {
- loanInfo.forEach(item => {
- if (item?.Total) {
- totalCnt = Number(item.Total.loanCnt) || totalCnt;
- if (item.Total.ranking) ranking = String(item.Total.ranking);
- }
- if (Array.isArray(item?.ageResult) && item.ageResult.length > 0) {
- const sorted = item.ageResult.slice().sort((a, b) => (Number(b?.age?.loanCnt) || 0) - (Number(a?.age?.loanCnt) || 0));
- const best = sorted[0]?.age;
- if (best && Number(best.loanCnt) > 0 && best.name) topAge = best.name;
- }
- if (Array.isArray(item?.genderResult) && item.genderResult.length > 0) {
- const sorted = item.genderResult.slice().sort((a, b) => (Number(b?.gender?.loanCnt) || 0) - (Number(a?.gender?.loanCnt) || 0));
- const best = sorted[0]?.gender;
- if (best && Number(best.loanCnt) > 0 && best.name) topGender = best.name;
- }
- });
- }
-
- if (!totalCnt && doc?.loan_count) {
- totalCnt = Number(doc.loan_count) || 0;
- }
-
- if (totalCnt > 0) parts.push(`누적 대출 ${totalCnt.toLocaleString()}회`);
- if (ranking) parts.push(`순위 ${Number(ranking).toLocaleString()}위`);
- if (topAge || topGender) parts.push(`주요 독자: ${[topAge, topGender].filter(Boolean).join(' ')}`);
- return parts.join(' · ');
- }
 
  let isOwnedPlotEditing = false;
 
@@ -2540,26 +2327,7 @@ function toggleOwnedPlotExpand() {
  });
  }
 
- function openOwnedMetaExternalLink(target) {
- const isbnVal = normalizeIsbn(document.getElementById('ownedInputIsbn')?.value || '');
- const titleVal = (document.getElementById('ownedInputTitle')?.value || '').trim();
- const qKey = isbnVal || extractMainTitleForSearch(titleVal) || titleVal;
- if (!qKey) {
-   showToast('책 제목이나 ISBN 정보가 없어 이동할 수 없습니다.', 'error');
-   return;
- }
- let url = '';
- if (target === 'aladin') {
-   url = (isbnVal.length === 10 || isbnVal.length === 13)
-     ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(isbnVal)}`
-     : `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(qKey)}&SearchTarget=All&start=h_keyword`;
- } else if (target === 'kyobo') {
-   url = `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(qKey)}`;
- }
- if (url) window.open(url, '_blank', 'noopener');
- }
 
- function toggleOwnedIsbnEditor() {}
 
  function renderOwnedMetaPlotBox() {
  const box = document.getElementById('ownedMetaPlotBox');
@@ -2931,18 +2699,7 @@ function toggleOwnedPlotExpand() {
  try { return JSON.parse(localStorage.getItem('autoMetaFetchedKeys') || '{}'); } catch (e) { return {}; }
  }
 
- function markAutoMetaFetchedKey(key) {
- if (!key) return;
- const map = getAutoMetaFetchedKeys();
- map[key] = Date.now();
- try { localStorage.setItem('autoMetaFetchedKeys', JSON.stringify(map)); } catch (e) {}
- }
 
- async function refreshOwnedBookMetaNow() {
- if (!activeOwnedEditContext) return;
- lastAutoFillQueryKey = '';
- await autoFillOwnedBookMeta('', false, true);
- }
 
  async function autoFetchMissingBookMetaOnEditOpen(book, forceRefresh = false) {
  if (!book || !activeOwnedEditContext || activeOwnedEditContext.mode !== 'edit') return;
@@ -3199,10 +2956,6 @@ function toggleOwnedPlotExpand() {
    refreshIcons(menu);
  }
 
- function openOwnedCoverPicker() {
-   ownedCandidatesCoverOnlyMode = true;
-   searchOwnedBookCandidatesNow(false, true);
- }
 
  async function refetchAndSearchOwnedCandidates() {
    ownedCandidatesCoverOnlyMode = false;
@@ -3386,34 +3139,6 @@ function toggleOwnedPlotExpand() {
  }
  }
 
- function triggerAutoFillOwnedMeta(forceByIsbn = false) {
- if (!activeOwnedEditContext) return;
- const rawIsbn = (document.getElementById('ownedInputIsbn')?.value || '').trim();
- const isbnVal = normalizeIsbn(rawIsbn);
- const title = (document.getElementById('ownedInputTitle')?.value || '').trim();
-
- const queryKey = rawIsbn
- ? `isbn:${isbnVal || rawIsbn}`
- : (title.length >= 2 ? `title:${title.toLowerCase()}` : '');
- if (!queryKey || queryKey === lastAutoFillQueryKey) return;
-
- if (forceByIsbn && (isbnVal.length === 10 || isbnVal.length === 13)) {
- lastAutoFillQueryKey = queryKey;
- autoFillOwnedBookMeta(isbnVal, false, true);
- return;
- }
-
- const hasTitle = !!title;
- const hasAuthor = !!document.getElementById('ownedInputAuthor')?.value.trim();
- const hasPub = !!document.getElementById('ownedInputPublisher')?.value.trim();
- const hasIsbn = isbnVal.length >= 10;
- const hasCover = !document.getElementById('ownedEditCoverImg')?.classList.contains('hidden');
- const hasTags = ownedEditTagsList.length > 0;
- if (hasTitle && hasAuthor && hasPub && hasIsbn && hasCover && hasTags) return;
-
- lastAutoFillQueryKey = queryKey;
- autoFillOwnedBookMeta(isbnVal, false, false);
- }
 
  async function autoFillOwnedBookMeta(forcedIsbn = '', silent = false, forceRefresh = false, fromBarcode = false) {
  const rawIsbn = String(forcedIsbn || document.getElementById('ownedInputIsbn')?.value || '').trim();
@@ -3813,35 +3538,6 @@ function toggleOwnedPlotExpand() {
  }
  }
 
- async function deleteOwnedBookFromModal() {
-  if (!activeOwnedEditContext || activeOwnedEditContext.mode !== 'edit') return;
-  const target = activeOwnedEditContext.book;
-  if (!(await showAppConfirm(`'${formatOwnedTitle(target)}' 도서를 내 서재에서 삭제할까요?`, { title: '도서 삭제', okText: '삭제', danger: true }))) return;
-  const backup = { ...target };
-
-  try {
-    const res = await sendSheetPost({
-      target: 'library',
-      action: 'lib_delete',
-      row: target.row,
-      origTitle: target.title,
-      origAuthor: target.author,
-      origIsbn: target.isbn,
-      origIsEbook: isOwnedEbook(target)
-    });
-    if (res && res.status === 'ok') {
-      closeOwnedEditModal(true);
-      showToast(`'${formatOwnedTitle(backup)}' 도서를 삭제했습니다.`, '', {
-        label: '실행 취소',
-        onClick: () => restoreDeletedOwnedBooks([backup])
-      });
-    } else if (res && res.status !== 'unauthorized') {
-      showToast(res.message || '삭제 중 오류가 발생했습니다.', 'error');
-    }
-  } catch (e) {
-    showToast('삭제 요청에 실패했습니다.', 'error');
-  }
-}
 
 
 /* =========================================================
@@ -4152,18 +3848,6 @@ function setMyLibAuthorFilter(authorName) {
   if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
 }
 
-function openLibraryFilteredByAuthor(authorName) {
-  const clean = String(authorName || '').trim();
-  if (!clean) return;
-  if (typeof switchAppTab === 'function') switchAppTab('library');
-  setTimeout(() => {
-    myLibSelectedAuthor = clean;
-    renderMyLibAuthorDrawerFilters();
-    if (typeof renderMyLibActiveChips === 'function') renderMyLibActiveChips();
-    if (typeof renderMyLibraryList === 'function') renderMyLibraryList(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, 50);
-}
 
 function renderMyLibAuthorDrawerFilters() {
   const container = document.getElementById('myLibAuthorDrawerFilters');
@@ -4644,30 +4328,34 @@ if (_v213OrigSetStatus2) {
       }, 450);
     }
 
+    let lastTouchTs = 0;
+
     listEl.addEventListener('touchstart', (ev) => {
+      lastTouchTs = Date.now();
       if (!ev.touches || ev.touches.length !== 1) return;
       startLp(ev, ev.touches[0].clientX, ev.touches[0].clientY);
     }, { passive: true });
 
     listEl.addEventListener('touchmove', (ev) => {
       if (!lpTimer || !ev.touches || !ev.touches[0]) return;
-      if (Math.hypot(ev.touches[0].clientX - startX, ev.touches[0].clientY - startY) > 14) {
+      if (Math.hypot(ev.touches[0].clientX - startX, ev.touches[0].clientY - startY) > 12) {
         clearLp();
       }
     }, { passive: true });
 
-    listEl.addEventListener('touchend', clearLp, { passive: true });
-    listEl.addEventListener('touchcancel', clearLp, { passive: true });
+    listEl.addEventListener('touchend', () => { lastTouchTs = Date.now(); clearLp(); }, { passive: true });
+    listEl.addEventListener('touchcancel', () => { lastTouchTs = Date.now(); clearLp(); }, { passive: true });
 
+    // v218 P0: 모바일 터치 직후 합성되는 mouse 이벤트 중복 발화 차단
     listEl.addEventListener('mousedown', (ev) => {
-      if (ev.button !== 0) return;
+      if (ev.button !== 0 || Date.now() - lastTouchTs < 700) return;
       startLp(ev, ev.clientX, ev.clientY);
     });
     listEl.addEventListener('mousemove', (ev) => {
-      if (!lpTimer) return;
-      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 14) clearLp();
+      if (!lpTimer || Date.now() - lastTouchTs < 700) return;
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 12) clearLp();
     });
-    listEl.addEventListener('mouseup', clearLp);
+    listEl.addEventListener('mouseup', () => { if (Date.now() - lastTouchTs >= 700) clearLp(); });
     listEl.addEventListener('mouseleave', clearLp);
     window.addEventListener('scroll', clearLp, { passive: true });
   }

@@ -52,7 +52,7 @@ refreshIcons();
    toggleNavAddPopMenu(false);
    return true;
  }
- const qsPop = document.getElementById('quickSitesPopList');
+ const qsPop = document.getElementById('quickSitesLauncher');
  if (qsPop && qsPop.classList.contains('open')) {
    if (typeof toggleQuickSitesMenu === 'function') toggleQuickSitesMenu(false);
    return true;
@@ -91,12 +91,23 @@ refreshIcons();
  return true;
  }
 
+ function hasOpenSheetOrPopover_() {
+   const quickMenu = document.getElementById('quickPopoverMenu');
+   if (quickMenu && !quickMenu.classList.contains('hidden')) return true;
+   if (document.getElementById('navAddPopMenu')?.classList.contains('open')) return true;
+   if (document.getElementById('quickSitesLauncher')?.classList.contains('open')) return true;
+   if (document.getElementById('myLibManageSheetOverlay')?.classList.contains('open')) return true;
+   if (document.getElementById('subjectSheetOverlay')?.classList.contains('open')) return true;
+   if (document.getElementById('batchEditSheetOverlay')?.classList.contains('open')) return true;
+   return false;
+ }
+
  window.addEventListener('popstate', () => {
  if (ignoreNextPopCount > 0) {
  ignoreNextPopCount--;
  return;
  }
- if (openModalStack.length > 0) {
+ if (hasOpenSheetOrPopover_() || openModalStack.length > 0) {
  isHandlingPopState = true;
  try {
  closeTopModal();
@@ -178,8 +189,11 @@ refreshIcons();
  closeBookCoverModal: (...a) => typeof closeBookCoverModal === 'function' && closeBookCoverModal(...a),
  cancelDirtyConfirmModal,
  cancelAppDialog,
+ closeMyLibManageSheet: (...a) => typeof closeMyLibManageSheet === 'function' && closeMyLibManageSheet(...a),
+ closeSubjectSheet: (...a) => typeof closeSubjectSheet === 'function' && closeSubjectSheet(...a),
+ closeBatchEditSheet: (...a) => typeof closeBatchEditSheet === 'function' && closeBatchEditSheet(...a),
  };
- document.querySelectorAll('.memo-modal-overlay[data-close-fn]').forEach(overlay => {
+ document.querySelectorAll('.memo-modal-overlay[data-close-fn], .bottom-sheet-overlay[data-close-fn]').forEach(overlay => {
  overlay.addEventListener('pointerdown', (e) => {
  pointerDownOverlay = (e.target === overlay) ? overlay : null;
  });
@@ -238,14 +252,7 @@ refreshIcons();
      new MutationObserver(() => observeLoadMoreBtn()).observe(listEl, { childList: true });
    }
 
-   // 네이티브 window 스크롤: 내 서재 탭에서 필터창 열린 채 스크롤 내리면 자동 숨김
-   window.addEventListener('scroll', () => {
-     if (document.body.dataset.tab !== 'library') return;
-     isMyLibActivelyScrolling = true;
-     if (myLibScrollIdleTimer) clearTimeout(myLibScrollIdleTimer);
-     myLibScrollIdleTimer = setTimeout(() => { isMyLibActivelyScrolling = false; }, 140);
-     // v208: 필터 드로어는 스크롤이나 외부 터치 시 자동 닫히지 않음
-   }, { passive: true });
+   // v219 P1: 미사용 스크롤 idle 타이머 제거
  })();
 
 /* =========================================================
@@ -306,11 +313,6 @@ function handleHomeNavClick() {
   });
 })();
 
-function openAddBookSheet() {
-  closeQuickPopover();
-  const el = document.getElementById('addBookSheetOverlay');
-  if (el) el.classList.add('open');
-}
 
 function closeAddBookSheet() {
   const el = document.getElementById('addBookSheetOverlay');
@@ -468,25 +470,6 @@ function updateFullscreenBtnIcon() {
   refreshIcons(btn);
 }
 
-function toggleAppFullscreen() {
-  const docEl = document.documentElement;
-  const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
-  if (!isFs) {
-    const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
-    if (typeof req === 'function') {
-      Promise.resolve(req.call(docEl)).catch(() => {
-        showToast('이 브라우저에서는 전체화면 전환을 지원하지 않습니다.', 'error');
-      });
-    } else {
-      showToast('이 브라우저에서는 전체화면 전환을 지원하지 않습니다.', 'error');
-    }
-  } else {
-    const exit = document.exitFullscreen || document.webkitExitFullscreen;
-    if (typeof exit === 'function') {
-      Promise.resolve(exit.call(document)).catch(() => {});
-    }
-  }
-}
 
 document.addEventListener('fullscreenchange', updateFullscreenBtnIcon);
 document.addEventListener('webkitfullscreenchange', updateFullscreenBtnIcon);

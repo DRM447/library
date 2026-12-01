@@ -230,22 +230,6 @@ let syncStateDebounceTimer = null;
  el.className = 'api-usage-pill' + (rec.count >= 450 ? ' danger' : (rec.count >= 350 ? ' warn' : ''));
  }
 
- async function showApiUsageInfo() {
- const rec = getApiUsageRecord();
- const sCnt = Object.keys(readCacheBucket('d4lCache_search')).length;
- const aCnt = Object.keys(readCacheBucket('d4lCache_author')).length;
- const rCnt = Object.keys(readCacheBucket('d4lCache_rec')).length;
- const lCnt = Object.keys(readCacheBucket('d4lCache_libStatus')).length;
- const cCnt = Object.keys(getBookCoverCache()).length;
- const libCnt = Object.keys(getFixedTargetLibCodes()).length;
- if (await showAppConfirm(`오늘 정보나루 API 사용: ${rec.count} / ${DAILY_API_LIMIT}회\n저장된 캐시: 검색 ${sCnt}건 · 저자 ${aCnt}명 · 추천 ${rCnt}건 · 대출 ${lCnt}건 · 표지 ${cCnt}개\n고정된 관심 도서관 코드: ${libCnt}/4곳\n\n[초기화]를 누르면 캐시된 검색·저자·추천·대출 데이터를 비웁니다.`, { title: 'API 사용량 · 캐시 관리', okText: '캐시 초기화', cancelText: '닫기', danger: true })) {
- localStorage.removeItem('d4lCache_search');
- localStorage.removeItem('d4lCache_author');
- localStorage.removeItem('d4lCache_rec');
- localStorage.removeItem('d4lCache_libStatus');
- showToast('검색·저자·추천·대출 캐시를 초기화했습니다.');
- }
- }
 
  async function data4LibProxyFetch(endpoint, paramsObj = {}, _retried = false) {
  const reqUrl = buildSheetGetUrl({ action: 'd4lProxy', endpoint, ...paramsObj });
@@ -346,6 +330,38 @@ let syncStateDebounceTimer = null;
  }
  }
 
+ // v219 P1: 고빈도 캐시 localStorage 디바운스 저장 + 페이지 이탈 시 즉시 플러시
+ const _debouncedLsPending = new Map();
+ const _debouncedLsTimers = new Map();
+
+ function flushPendingLocalStorageWrites() {
+   _debouncedLsTimers.forEach((tid) => clearTimeout(tid));
+   _debouncedLsTimers.clear();
+   _debouncedLsPending.forEach((fn) => {
+     try { fn(); } catch (e) {}
+   });
+   _debouncedLsPending.clear();
+ }
+
+ if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+   window.addEventListener('pagehide', flushPendingLocalStorageWrites);
+   window.addEventListener('beforeunload', flushPendingLocalStorageWrites);
+ }
+
+ function scheduleLocalStorageWrite(key, writerFn, delayMs = 260) {
+   _debouncedLsPending.set(key, writerFn);
+   const prev = _debouncedLsTimers.get(key);
+   if (prev) clearTimeout(prev);
+   _debouncedLsTimers.set(key, setTimeout(() => {
+     _debouncedLsTimers.delete(key);
+     const fn = _debouncedLsPending.get(key);
+     _debouncedLsPending.delete(key);
+     if (typeof fn === 'function') {
+       try { fn(); } catch (e) {}
+     }
+   }, delayMs));
+ }
+
  function writeCacheBucket(bucketKey, bucketObj, maxEntries = 400) {
  const keys = Object.keys(bucketObj);
  if (keys.length > maxEntries) {
@@ -353,6 +369,7 @@ let syncStateDebounceTimer = null;
  const removeCount = keys.length - maxEntries;
  for (let i = 0; i < removeCount; i++) delete bucketObj[keys[i]];
  }
+ scheduleLocalStorageWrite(bucketKey, () => {
  try {
  localStorage.setItem(bucketKey, JSON.stringify(bucketObj));
  } catch (e) {
@@ -361,6 +378,7 @@ let syncStateDebounceTimer = null;
  for (let i = 0; i < drop; i++) delete bucketObj[sorted[i]];
  try { localStorage.setItem(bucketKey, JSON.stringify(bucketObj)); } catch (err) {}
  }
+ });
  }
 
  function getApiCache(ns, key, ttlMs = API_CACHE_TTL_MS) {
@@ -479,10 +497,6 @@ let lastSearchFromBarcode = false;
 
  function getUnifiedApiUrl() {
  const custom = (localStorage.getItem('unifiedSheetApiUrl') || '').trim();
- if (custom === "https://script.google.com/macros/s/AKfycbx2Nfma38CUR4djvg9LaIJaLexkzitNcpJyC76DaglRUnhT_nob8gZMS3I1-0psMKnqmA/exec") {
- localStorage.removeItem('unifiedSheetApiUrl');
- return SHEET_API_URL;
- }
  return custom || SHEET_API_URL;
  }
 
@@ -533,14 +547,7 @@ let lastSearchFromBarcode = false;
  return `${y}-${m}-${d}`;
  }
 
- function setStartDateToday() {
- document.getElementById('ownedInputStartDate').value = getTodayDateStr();
- }
 
- function setFinishDateToday() {
- document.getElementById('ownedInputFinishDate').value = getTodayDateStr();
- updateDueDateFieldVisibility();
- }
 
  function setDueDatePlus7Days() {
  const inputEl = document.getElementById('ownedInputDueDate');
@@ -761,7 +768,6 @@ let lastSearchFromBarcode = false;
  return '';
  }
 
- function getCoverFormatDotHtml(book) { return ''; }
 
  function updateOwnedModalCoverVisuals() {
  const colEl = document.getElementById('ownedCoverCol');
@@ -1226,56 +1232,6 @@ function getOwnedSource(book) { return normalizeSourceName(getOwnedSourceRaw_(bo
  }
 
  // 선택 도서의 저자 · 옮긴이 · 감수 · 엮은이 모두가 참여한 다른 보유 도서 찾기
- function findOtherOwnedBooksByAuthor(apiBook) {
- if (!apiBook || myOwnedBooks.length === 0) return [];
- const authorStr = apiBook.authors || apiBook.author || '';
- const selectedPeople = extractPersonRoleEntries(authorStr, '저자');
- if (selectedPeople.length === 0) return [];
-
- const matched = findOwnedMatch(apiBook);
- const excludeRow = matched ? matched.owned.row : null;
- const selectedNormTitle = normalizeBookTitle(apiBook.bookname || apiBook.title);
-
- const rolePriority = { '저자': 1, '엮은이': 2, '옮긴이': 3, '감수': 4, '참여': 5 };
- const results = [];
-
- myOwnedBooks.forEach(b => {
- if (excludeRow !== null && b.row === excludeRow) return;
- if (selectedNormTitle && normalizeBookTitle(b.title) === selectedNormTitle) return;
-
- const ownedAuthorPeople = extractPersonRoleEntries(b.author, '저자');
- const transStr = String(b.translator || '').trim();
- const ownedTransPeople = transStr ? extractPersonRoleEntries(transStr, detectRoleFromSegment(transStr) || '옮긴이') : [];
- const memoAndSeries = `${getOwnedMemo(b)} ; ${getOwnedSeries(b)}`;
- const ownedNotePeople = extractPersonRoleEntries(memoAndSeries, detectRoleFromSegment(memoAndSeries) || '참여');
- const ownedAllPeople = [...ownedAuthorPeople, ...ownedTransPeople, ...ownedNotePeople];
-
- let bestMatch = null;
- for (const sp of selectedPeople) {
- for (const op of ownedAllPeople) {
- if (personKeysMatch(sp.clean, op.clean)) {
- const resolvedRole = (op.role && op.role !== '저자') ? op.role : (sp.role || op.role || '저자');
- const prio = rolePriority[resolvedRole] || 5;
- if (!bestMatch || prio < bestMatch.priority) {
- bestMatch = {
- book: b,
- role: resolvedRole,
- personName: sp.name,
- priority: prio
- };
- }
- }
- }
- }
-
- if (bestMatch) {
- results.push(bestMatch);
- }
- });
-
- results.sort((a, b) => a.priority - b.priority || String(a.book.title || '').localeCompare(String(b.book.title || ''), 'ko'));
- return results;
- }
 
  function getOwnedPriorityRank(book) {
  if (isOwnedSold(book)) return 1;      // 판매 최우선
@@ -1295,10 +1251,14 @@ function getOwnedSource(book) { return normalizeSourceName(getOwnedSourceRaw_(bo
  })[0];
  }
 
+ let _ownedMatchCache = new Map();
+
  function rebuildOwnedBooksIndex() {
  if (typeof lastFilteredOwnedBooks !== 'undefined') lastFilteredOwnedBooks = null;
+ _ownedMatchCache.clear();
  const byIsbn = new Map();
  const byBaseTitle = new Map();
+ const normalizedEntries = [];
 
  myOwnedBooks.forEach(book => {
  const isbn = normalizeIsbn(book.isbn);
@@ -1311,10 +1271,13 @@ function getOwnedSource(book) { return normalizeSourceName(getOwnedSourceRaw_(bo
  if (normTitle) {
  if (!byBaseTitle.has(normTitle)) byBaseTitle.set(normTitle, []);
  byBaseTitle.get(normTitle).push(book);
+ if (normTitle.length >= 3) {
+ normalizedEntries.push({ book, normTitle });
+ }
  }
  });
 
- myOwnedBooksIndex = { byIsbn, byBaseTitle };
+ myOwnedBooksIndex = { byIsbn, byBaseTitle, normalizedEntries };
  updateMyLibBadge();
  updateDuplicateFilterBadge();
  }
@@ -1411,24 +1374,40 @@ async function quickDeleteOwnedByIndex(idx) {
   if (!target) return;
   if (!(await showAppConfirm(`'${formatOwnedTitle(target)}' 도서를 내 서재에서 삭제할까요?`, { title: '도서 삭제', okText: '삭제', danger: true }))) return;
   const backup = { ...target };
+  const prevBooks = myOwnedBooks.slice();
+
+  // v218 P0: 낙관적 UI 즉시 반영
+  myOwnedBooks = myOwnedBooks.filter((_, i) => i !== idx);
+  saveOwnedBooksToCache(myOwnedBooks);
+  rebuildOwnedBooksIndex();
+  refreshOwnedUIEverywhere();
+  renderHomeReadingDashboard();
+  showToast(`'${formatOwnedTitle(backup)}' 도서를 삭제했습니다.`, '', {
+    label: '실행 취소',
+    onClick: () => restoreDeletedOwnedBooks([backup])
+  });
+
   try {
     const res = await sendSheetPost({
       target: 'library',
       action: 'lib_delete',
-      row: target.row,
-      origTitle: target.title,
-      origAuthor: target.author,
-      origIsbn: target.isbn,
-      origIsEbook: isOwnedEbook(target)
+      row: backup.row,
+      origTitle: backup.title,
+      origAuthor: backup.author,
+      origIsbn: backup.isbn,
+      origIsEbook: isOwnedEbook(backup)
     });
-    if (res && res.status === 'ok') {
-      showToast(`'${formatOwnedTitle(backup)}' 도서를 삭제했습니다.`, '', {
-        label: '실행 취소',
-        onClick: () => restoreDeletedOwnedBooks([backup])
-      });
+    if (!res || res.status !== 'ok') {
+      throw new Error((res && res.message) || 'delete_failed');
     }
   } catch (e) {
-    showToast('삭제 요청에 실패했습니다.', 'error');
+    // 서버 실패 시 즉시 롤백
+    myOwnedBooks = prevBooks;
+    saveOwnedBooksToCache(myOwnedBooks);
+    rebuildOwnedBooksIndex();
+    refreshOwnedUIEverywhere();
+    renderHomeReadingDashboard();
+    showToast('삭제 요청에 실패해 되돌렸습니다.', 'error');
   }
 }
 
@@ -1467,41 +1446,53 @@ async function quickDeleteOwnedByIndex(idx) {
  function findOwnedMatch(apiBook) {
  if (!apiBook || myOwnedBooks.length === 0) return null;
 
- const isbn = normalizeIsbn(apiBook.isbn13 || apiBook.isbn);
- if (isbn && myOwnedBooksIndex.byIsbn.has(isbn)) {
- const isbnMatches = myOwnedBooksIndex.byIsbn.get(isbn);
- return { owned: pickBestOwnedBook(isbnMatches), matchType: 'isbn', allMatches: isbnMatches };
+ const rawIsbn = apiBook.isbn13 || apiBook.isbn || '';
+ const rawTitle = apiBook.bookname || apiBook.title || '';
+ const apiAuthor = apiBook.authors || apiBook.author || '';
+ const cacheKey = `${rawIsbn}|${rawTitle}|${apiAuthor}`;
+ if (_ownedMatchCache.has(cacheKey)) {
+ return _ownedMatchCache.get(cacheKey);
  }
 
- const normTitle = normalizeBookTitle(apiBook.bookname || apiBook.title);
- if (!normTitle) return null;
- const apiAuthor = apiBook.authors || apiBook.author || '';
+ const cacheAndReturn = (val) => {
+ if (_ownedMatchCache.size > 2000) _ownedMatchCache.clear();
+ _ownedMatchCache.set(cacheKey, val);
+ return val;
+ };
+
+ const isbn = normalizeIsbn(rawIsbn);
+ if (isbn && myOwnedBooksIndex.byIsbn.has(isbn)) {
+ const isbnMatches = myOwnedBooksIndex.byIsbn.get(isbn);
+ return cacheAndReturn({ owned: pickBestOwnedBook(isbnMatches), matchType: 'isbn', allMatches: isbnMatches });
+ }
+
+ const normTitle = normalizeBookTitle(rawTitle);
+ if (!normTitle) return cacheAndReturn(null);
 
  const candidates = myOwnedBooksIndex.byBaseTitle.get(normTitle) || [];
  if (candidates.length > 0) {
  const exactAuthors = candidates.filter(c => hasAuthorOverlap(c.author, apiAuthor));
- if (exactAuthors.length > 0) return { owned: pickBestOwnedBook(exactAuthors), matchType: 'title_author', allMatches: exactAuthors };
+ if (exactAuthors.length > 0) return cacheAndReturn({ owned: pickBestOwnedBook(exactAuthors), matchType: 'title_author', allMatches: exactAuthors });
  // 저자 정보가 양쪽 다 있는데 서로 다르면 동명이서(다른 책)이므로 매칭 제외
  const noAuthorCandidates = candidates.filter(c => !String(c.author || '').trim() || !String(apiAuthor || '').trim());
  if (normTitle.length >= 4 && noAuthorCandidates.length > 0) {
- return { owned: pickBestOwnedBook(noAuthorCandidates), matchType: 'title', allMatches: noAuthorCandidates };
+ return cacheAndReturn({ owned: pickBestOwnedBook(noAuthorCandidates), matchType: 'title', allMatches: noAuthorCandidates });
  }
  }
 
  if (apiAuthor && normTitle.length >= 3) {
- const authorTitleMatch = myOwnedBooks.find(b => {
+ const entries = Array.isArray(myOwnedBooksIndex.normalizedEntries) ? myOwnedBooksIndex.normalizedEntries : [];
+ const hit = entries.find(({ book: b, normTitle: ownedNorm }) => {
  if (!hasAuthorOverlap(b.author, apiAuthor)) return false;
- const ownedNorm = normalizeBookTitle(b.title);
- if (!ownedNorm || ownedNorm.length < 3) return false;
  return normTitle.startsWith(ownedNorm) || ownedNorm.startsWith(normTitle) ||
  (ownedNorm.length >= 4 && (normTitle.includes(ownedNorm) || ownedNorm.includes(normTitle)));
  });
- if (authorTitleMatch) {
- return { owned: authorTitleMatch, matchType: 'title_author' };
+ if (hit) {
+ return cacheAndReturn({ owned: hit.book, matchType: 'title_author' });
  }
  }
 
- return null;
+ return cacheAndReturn(null);
  }
 
  function findOwnedMatchesForSearch(keyword, extraAuthorStrings = []) {
@@ -2009,37 +2000,3 @@ function retryLastSync() {
   }
 }
 
-function autoRemoveOwnedBooksFromBookmarks(syncToServer = true) {
-  if (!Array.isArray(myOwnedBooks) || myOwnedBooks.length === 0) return 0;
-  const currentBm = safeReadJson('myBookmarks', []);
-  if (!Array.isArray(currentBm) || currentBm.length === 0) return 0;
-
-  const ownedIsbns = new Set();
-  const ownedTitles = new Set();
-  myOwnedBooks.forEach(ob => {
-    const ni = typeof normalizeIsbn === 'function' ? normalizeIsbn(ob.isbn) : String(ob.isbn || '').replace(/[^0-9Xx]/g, '');
-    if (ni) ownedIsbns.add(ni);
-    const nt = typeof normalizeBookTitle === 'function' ? normalizeBookTitle(ob.title) : String(ob.title || '').trim().toLowerCase();
-    if (nt) ownedTitles.add(nt);
-  });
-
-  const removedIsbns = [];
-  const remaining = currentBm.filter(bm => {
-    const bi = typeof normalizeIsbn === 'function' ? normalizeIsbn(bm.isbn) : String(bm.isbn || '').replace(/[^0-9Xx]/g, '');
-    const bt = typeof normalizeBookTitle === 'function' ? normalizeBookTitle(bm.title) : String(bm.title || '').trim().toLowerCase();
-    const isOwned = (bi && ownedIsbns.has(bi)) || (bt && ownedTitles.has(bt));
-    if (isOwned && bm.isbn) removedIsbns.push(String(bm.isbn));
-    return !isOwned;
-  });
-
-  if (remaining.length !== currentBm.length) {
-    safeLocalStorageSet('myBookmarks', JSON.stringify(remaining));
-    if (typeof window.__markBookmarksDirty === 'function') window.__markBookmarksDirty();
-    if (typeof syncBottomNavBadges === 'function') syncBottomNavBadges();
-    if (syncToServer && removedIsbns.length > 0 && typeof sendSheetPost === 'function') {
-      sendSheetPost({ action: 'removeMany', isbns: removedIsbns }).catch(() => {});
-    }
-    return currentBm.length - remaining.length;
-  }
-  return 0;
-}

@@ -489,12 +489,38 @@ function findMatchingBookmarkRows_(sheet, isbn, title, author) {
   return matched;
 }
 
+// v219 P1: 다중 행 삭제 시 3건 이상이면 일괄 재작성(1회 setValues + 1회 deleteRows)으로 RPC 절감
+function deleteRowsBatch_(sheet, rowNumsDesc) {
+  if (!Array.isArray(rowNumsDesc) || rowNumsDesc.length === 0) return 0;
+  const uniqDesc = Array.from(new Set(rowNumsDesc.map(Number).filter(r => r >= 2))).sort((a, b) => b - a);
+  if (uniqDesc.length <= 2) {
+    for (let i = 0; i < uniqDesc.length; i++) {
+      sheet.deleteRow(uniqDesc[i]);
+    }
+    return uniqDesc.length;
+  }
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+  const delSet = {};
+  for (let i = 0; i < uniqDesc.length; i++) delSet[uniqDesc[i]] = true;
+  const numCols = LIBRARY_HEADERS.length;
+  const vals = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+  const kept = [];
+  for (let i = 0; i < vals.length; i++) {
+    if (!delSet[i + 2]) kept.push(vals[i]);
+  }
+  const removedCount = vals.length - kept.length;
+  if (removedCount <= 0) return 0;
+  if (kept.length > 0) {
+    sheet.getRange(2, 1, kept.length, numCols).setValues(kept);
+  }
+  sheet.deleteRows(2 + kept.length, removedCount);
+  return removedCount;
+}
+
 function removeMatchingBookmarksFromUnified_(sheet, isbn, title, author) {
   const matches = findMatchingBookmarkRows_(sheet, isbn, title, author);
-  for (let i = matches.length - 1; i >= 0; i--) {
-    sheet.deleteRow(matches[i].rowNum);
-  }
-  return matches.length;
+  return deleteRowsBatch_(sheet, matches.map(m => m.rowNum));
 }
 
 function syncSiblingBooksFields_(sheet, excludeRow, book, siblingRowsHint) {
@@ -619,6 +645,38 @@ function parseKakaoDocBase_(d, fallbackIsbn) {
   };
 }
 
+function parseDaumBookDetailHtml_(html) {
+  const out = { description: '', authorBio: '' };
+  if (!html) return out;
+  const descPatterns = [
+    /<h[234][^>]*>\s*책\s*소개\s*<\/h[234]>[\s\S]{0,400}?<p[^>]*class="[^"]*desc[^"]*"[^>]*>([\s\S]*?)<\/p>/i,
+    /<div[^>]*id="[^"]*bookIntro[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
+    /"description"\s*:\s*"([^"]{80,5000})"/i
+  ];
+  for (let i = 0; i < descPatterns.length; i++) {
+    const m = html.match(descPatterns[i]);
+    if (m && m[1]) {
+      const cleaned = stripHtmlServer_(m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'));
+      if (cleaned.length > out.description.length) out.description = cleaned;
+    }
+  }
+  const bioPatterns = [
+    /<h[234][^>]*>\s*(?:저자\s*소개|작가\s*소개|지은이\s*소개)\s*<\/h[234]>[\s\S]{0,400}?<p[^>]*class="[^"]*desc[^"]*"[^>]*>([\s\S]*?)<\/p>/i,
+    /<div[^>]*id="[^"]*authorIntro[^"]*"[^>]*>([\s\S]*?)<\/div>/i
+  ];
+  for (let i = 0; i < bioPatterns.length; i++) {
+    const m = html.match(bioPatterns[i]);
+    if (m && m[1]) {
+      const cleaned = stripHtmlServer_(m[1]);
+      if (cleaned.length >= 15) {
+        out.authorBio = cleaned;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 function fetchDaumBookDetailExtras_(daumUrl) {
   const out = { description: '', authorBio: '' };
   if (!daumUrl || daumUrl.indexOf('http') !== 0) return out;
@@ -632,35 +690,7 @@ function fetchDaumBookDetailExtras_(daumUrl) {
       }
     });
     if (res.getResponseCode() !== 200) return out;
-    const html = res.getContentText('UTF-8') || '';
-
-    const descPatterns = [
-      /<h[234][^>]*>\s*책\s*소개\s*<\/h[234]>[\s\S]{0,400}?<p[^>]*class="[^"]*desc[^"]*"[^>]*>([\s\S]*?)<\/p>/i,
-      /<div[^>]*id="[^"]*bookIntro[^"]*"[^>]*>([\s\S]*?)<\/div>/i,
-      /"description"\s*:\s*"([^"]{80,5000})"/i
-    ];
-    for (let i = 0; i < descPatterns.length; i++) {
-      const m = html.match(descPatterns[i]);
-      if (m && m[1]) {
-        const cleaned = stripHtmlServer_(m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'));
-        if (cleaned.length > out.description.length) out.description = cleaned;
-      }
-    }
-
-    const bioPatterns = [
-      /<h[234][^>]*>\s*(?:저자\s*소개|작가\s*소개|지은이\s*소개)\s*<\/h[234]>[\s\S]{0,400}?<p[^>]*class="[^"]*desc[^"]*"[^>]*>([\s\S]*?)<\/p>/i,
-      /<div[^>]*id="[^"]*authorIntro[^"]*"[^>]*>([\s\S]*?)<\/div>/i
-    ];
-    for (let i = 0; i < bioPatterns.length; i++) {
-      const m = html.match(bioPatterns[i]);
-      if (m && m[1]) {
-        const cleaned = stripHtmlServer_(m[1]);
-        if (cleaned.length >= 15) {
-          out.authorBio = cleaned;
-          break;
-        }
-      }
-    }
+    return parseDaumBookDetailHtml_(res.getContentText('UTF-8') || '');
   } catch (e) {}
   return out;
 }
@@ -1219,33 +1249,51 @@ function doGet(e) {
     }
     books = Array.isArray(books) ? books : [];
 
+    // v219 P1: 다음 도서 상세(최대 3건) + 위키피디아를 UrlFetchApp.fetchAll로 1회 병렬 요청
     let authorBio = '';
-    for (let i = 0; i < Math.min(books.length, 3); i++) {
-      const u = String((books[i] && books[i].url) || '').trim();
-      if (!u) continue;
-      const extras = fetchDaumBookDetailExtras_(u);
-      if (extras && extras.authorBio) {
-        authorBio = extras.authorBio;
-        break;
-      }
-    }
-    if (!authorBio) {
-      try {
-        const wikiUrl = 'https://ko.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(authorName);
-        const wRes = UrlFetchApp.fetch(wikiUrl, {
+    try {
+      const reqs = [];
+      const reqTypes = [];
+      for (let i = 0; i < Math.min(books.length, 3); i++) {
+        const u = String((books[i] && books[i].url) || '').trim();
+        if (!u || u.indexOf('http') !== 0) continue;
+        reqs.push({
+          url: u,
           method: 'get',
           muteHttpExceptions: true,
           followRedirects: true,
-          headers: { 'User-Agent': 'AllBooksApp/1.0' }
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' }
         });
-        if (wRes.getResponseCode() === 200) {
-          const wData = JSON.parse(wRes.getContentText('UTF-8') || '{}');
-          if (wData && wData.type !== 'disambiguation' && wData.extract) {
-            authorBio = String(wData.extract).trim();
-          }
+        reqTypes.push('daum');
+      }
+      reqs.push({
+        url: 'https://ko.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(authorName),
+        method: 'get',
+        muteHttpExceptions: true,
+        followRedirects: true,
+        headers: { 'User-Agent': 'AllBooksApp/1.0' }
+      });
+      reqTypes.push('wiki');
+
+      const responses = UrlFetchApp.fetchAll(reqs);
+      let wikiBio = '';
+      for (let i = 0; i < responses.length; i++) {
+        const res = responses[i];
+        if (!res || res.getResponseCode() !== 200) continue;
+        if (reqTypes[i] === 'daum' && !authorBio) {
+          const extras = parseDaumBookDetailHtml_(res.getContentText('UTF-8') || '');
+          if (extras && extras.authorBio) authorBio = extras.authorBio;
+        } else if (reqTypes[i] === 'wiki') {
+          try {
+            const wData = JSON.parse(res.getContentText('UTF-8') || '{}');
+            if (wData && wData.type !== 'disambiguation' && wData.extract) {
+              wikiBio = String(wData.extract).trim();
+            }
+          } catch (wikiParseErr) {}
         }
-      } catch (wikiErr) {}
-    }
+      }
+      if (!authorBio && wikiBio) authorBio = wikiBio;
+    } catch (bioFetchErr) {}
     const slimBooks = books.slice(0, 30);
     setScriptCacheJson_(pfKey, { authorBio: authorBio, books: slimBooks }, SCRIPT_CACHE_TTL_SEC);
     return jsonResponse({ status: 'ok', author: authorName, authorBio: authorBio, books: slimBooks });
@@ -1527,11 +1575,13 @@ function doPost(e) {
       const lastRow = sheet.getLastRow();
       if (lastRow >= 2 && Object.keys(isbnSet).length > 0) {
         const vals = sheet.getRange(2, 1, lastRow - 1, LIBRARY_HEADERS.length).getValues();
+        const rowsToDelete = [];
         for (let i = vals.length - 1; i >= 0; i--) {
           if (isBookmarkStatusVal_(vals[i][COL.ownership]) && isbnSet[normalizeIsbnServer_(vals[i][COL.isbn])]) {
-            sheet.deleteRow(i + 2);
+            rowsToDelete.push(i + 2);
           }
         }
+        deleteRowsBatch_(sheet, rowsToDelete);
       }
       return jsonResponse({ status: 'ok', bookmarks: readBookmarks(ss) });
     }

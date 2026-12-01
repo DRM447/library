@@ -59,20 +59,6 @@ function togglePostSearchOwnedPanel(forceOpen) {
   card.classList.toggle('is-open', willOpen);
 }
 
-function filterPostSearchOwned(kind) {
-  const bodyEl = document.getElementById('postSearchOwnedBody');
-  const wasOpen = bodyEl && !bodyEl.classList.contains('hidden');
-  if (postSearchOwnedFilter === kind && wasOpen) {
-    postSearchOwnedFilter = 'all';
-  } else {
-    postSearchOwnedFilter = kind;
-    togglePostSearchOwnedPanel(true);
-  }
-  document.querySelectorAll('#postSearchOwnedPills .post-search-filter-pill').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-ps-filter') === postSearchOwnedFilter);
-  });
-  renderPostSearchOwnedItems();
-}
 
 function renderPostSearchOwnedItems() {
   const listEl = document.getElementById('postSearchOwnedList');
@@ -188,7 +174,7 @@ function updateSearchResultsStoreLinks(keyword) {
  if (mbBadge) {
  const ebFlag = isOwnedEbook(owned);
  mbBadge.className = `cover-badge cover-badge-btn ${ebFlag ? 'ebook' : 'owned'}`;
- mbBadge.textContent = ebFlag ? 'e-book' : '내 서재';
+ mbBadge.textContent = ebFlag ? 'eBook' : '내 서재';
  mbBadge.title = '내 서재 기록 열기';
  mbBadge.onclick = (e) => { e.stopPropagation(); if (ownedIdx > -1) openOwnedEditModalByIndex(ownedIdx); };
  }
@@ -342,10 +328,10 @@ searchInputEl.addEventListener('input', function () {
 
  const isEbookResult = ownedObj ? isOwnedEbook(ownedObj) : /e-?book|전자책|체험판/i.test(`${book.bookname || ''} ${book.publisher || ''}`);
  const fmtPillHtml = isEbookResult
- ? '<span class="search-fmt-pill ebook">e-book</span>'
+ ? '<span class="search-fmt-pill ebook">eBook</span>'
  : '<span class="search-fmt-pill paper">종이책</span>';
  const coverBadgeHtml = ownedObj
- ? `<button type="button" class="cover-badge cover-badge-btn ${isOwnedEbook(ownedObj) ? 'ebook' : 'owned'}" onclick="event.stopPropagation(); openOwnedEditModalByIndex(${ownedIdx})" title="내 서재 기록 열기">${isOwnedEbook(ownedObj) ? 'e-book' : '내 서재'}</button>`
+ ? `<button type="button" class="cover-badge cover-badge-btn ${isOwnedEbook(ownedObj) ? 'ebook' : 'owned'}" onclick="event.stopPropagation(); openOwnedEditModalByIndex(${ownedIdx})" title="내 서재 기록 열기">${isOwnedEbook(ownedObj) ? 'eBook' : '내 서재'}</button>`
  : '';
  listHtml += `
  <div class="search-result-item" id="book-item-${index}" onclick="selectBook(${index})">
@@ -729,7 +715,7 @@ searchInputEl.addEventListener('input', function () {
  let displayTitle = b.bookname;
  if (ownedMatch) {
  const ebook = isOwnedEbook(ownedMatch.owned);
- badgeHtml = `<span class="cover-badge ${ebook ? 'ebook' : 'owned'}">${ebook ? 'e-book' : '내 서재'}</span>`;
+ badgeHtml = `<span class="cover-badge ${ebook ? 'ebook' : 'owned'}">${ebook ? 'eBook' : '내 서재'}</span>`;
 
  }
 
@@ -1235,12 +1221,6 @@ searchInputEl.addEventListener('input', function () {
  }
  }
 
- function fetchRemainingLibrariesForCurrent() {
- if (!currentSelectedBook) return;
- const isbn = String(currentSelectedBook.isbn13 || currentSelectedBook.isbn || '');
- if (!isbn) return;
- fetchRealTimeLibraryStatus(isbn, currentSelectedBook.bookname || '', false, true);
- }
 
 function loadRecentSearches(filterText = '') {
   const searches = safeReadJson('recentBooks', []);

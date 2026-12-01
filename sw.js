@@ -1,5 +1,6 @@
-const CACHE_NAME = 'allbooks-cache-v217';
+const CACHE_NAME = 'allbooks-cache-v220';
 const CORE_URLS = [
+  './index.html',
   './all_books.html',
   './styles.css',
   './icons.js',
@@ -49,6 +50,7 @@ self.addEventListener('fetch', event => {
   if (!isSameOrigin) return;
 
   const isDynamicCore = isSameOrigin && (
+    requestUrl.pathname.endsWith('/index.html') ||
     requestUrl.pathname.endsWith('/all_books.html') ||
     requestUrl.pathname.endsWith('/styles.css') ||
     requestUrl.pathname.endsWith('/icons.js') ||
@@ -61,29 +63,35 @@ self.addEventListener('fetch', event => {
     requestUrl.pathname.endsWith('/')
   );
 
+  // v218 P0: Stale-While-Revalidate — 캐시 즉시 응답 + 백그라운드 최신화
   if (isDynamicCore) {
-    event.respondWith(
-      fetch(event.request, { cache: 'no-cache' })
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(event.request, { ignoreSearch: true })
+        || (requestUrl.pathname.endsWith('/') ? await cache.match('./all_books.html') : null);
+
+      const networkPromise = fetch(event.request, { cache: 'no-cache' })
         .then(response => {
           if (response && response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+            cache.put(event.request, response.clone());
           }
           return response;
         })
-        .catch(async () => {
-          const exact = await caches.match(event.request, { ignoreSearch: true });
-          if (exact) return exact;
-          if (requestUrl.pathname.endsWith('/')) {
-            const fallbackHtml = await caches.match('./all_books.html');
-            if (fallbackHtml) return fallbackHtml;
-          }
-          return new Response('오프라인 상태입니다.', {
-            status: 503,
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-          });
-        })
-    );
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+
+      const fresh = await networkPromise;
+      if (fresh) return fresh;
+
+      return new Response('오프라인 상태입니다.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    })());
     return;
   }
 

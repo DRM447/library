@@ -135,7 +135,7 @@
  readingEl.innerHTML = `
  <div class="empty-state-illust-wrap">
  <img class="empty-state-illust-img" src="${ILLUST_BORROWED_BOOKS}" alt="대여 도서">
- <span>현재 대여 중인 도서가 없어요.<br>빌린 책을 등록하면 반납일과 함께 바로 확인할 수 있어요.</span>
+ <span>현재 대여 중인 도서가 없어요.<br>대여 도서를 등록하면 반납일과 함께 바로 확인할 수 있어요.</span>
  </div>
  `;
  } else {
@@ -182,16 +182,7 @@
  renderHomeReadingDashboard();
  }
 
- function openMyLibraryThisYearDone() {
- const sortEl = document.getElementById('myLibSortSelect');
- if (sortEl) sortEl.value = 'finishDate';
- openMyLibraryModal(false, '완독');
- }
 
- function openMyLibraryByTag(tag) {
- openMyLibraryModal(false, '읽는 중');
- if (tag) setMyLibTagFilter(tag);
- }
 
  function pickRandomUnreadBook(shuffle = false) {
  const eligible = myOwnedBooks.filter(b => {
@@ -279,7 +270,7 @@
  const st = normalizeReadingStatus(b.status);
  const authorDisplay = formatAuthorWithSuffix(b.author);
  const fmtBadge = ebook
- ? '<span class="mylib-badge src-ebook-fmt">e-book</span>'
+ ? '<span class="mylib-badge src-ebook-fmt">eBook</span>'
  : '<span class="mylib-badge src-paper-fmt">종이책</span>';
  const tags = String(b.tags || '').split(',').map(t => t.trim()).filter(t => t && !isEbookTagToken(t)).slice(0, 3)
  .map(t => `<span class="mylib-badge">#${escapeHtml(t)}</span>`).join('');
@@ -402,11 +393,6 @@
    btn.textContent = bmTagsExpanded ? '접기 ▴' : '전체보기 ▾';
  }
 
- function toggleBookmarkTagExpand() {
-   bmTagsExpanded = !bmTagsExpanded;
-   const tagCount = document.querySelectorAll('#bookmarkTagFilterBar .bm-tag-filter-chip').length;
-   syncBookmarkTagExpandBtn(tagCount);
- }
 
  function parseBookmarkTags(raw) {
    if (Array.isArray(raw)) {
@@ -642,24 +628,6 @@
    toggleBmModalSubject(val);
  }
 
- function handleBmSubjectEnter() {
-   const inp = document.getElementById('bmMemoSubjectSearchInput');
-   const q = (inp?.value || '').trim();
-   if (!q) return;
-   const qCompact = q.toLowerCase().replace(/\s+/g, '');
-   const shared = getBmAvailableSubjects();
-   const exact = shared.find(s => s.toLowerCase().replace(/\s+/g, '') === qCompact);
-   if (exact) {
-     toggleBmModalSubject(exact);
-     return;
-   }
-   const partial = shared.filter(s => s.toLowerCase().includes(q.toLowerCase()) && !bmModalSubjectList.includes(s));
-   if (partial.length === 1) {
-     toggleBmModalSubject(partial[0]);
-     return;
-   }
-   addNewBmSubjectFromInput();
- }
 
  function renderBookmarkMemoTagChips() {
    const box = document.getElementById('bmMemoTagChipBox');
@@ -872,12 +840,6 @@ function getBookmarks() {
  activeMemoTarget = null;
  }
 
- function moveActiveBookmarkToLibrary() {
- if (!activeMemoTarget) return;
- const target = { ...activeMemoTarget };
- closeMemoModal(true);
- openMoveBookmarkToLibraryModal(target, true);
- }
 
  function saveFromMemoModal() {
  if (!activeMemoTarget) return;
@@ -938,12 +900,6 @@ function getBookmarks() {
  closeMemoModal();
  }
 
- function deleteFromMemoModal() {
- if (!activeMemoTarget) return;
- const targetIsbn = String(activeMemoTarget.isbn);
- closeMemoModal();
- removeBookmark(targetIsbn);
- }
 
  function updateBookmarkBtnUI(isBookmarked, memo = '') {
   const btn = document.getElementById('bookmarkBtn');
@@ -983,7 +939,7 @@ let bmLongPressTriggered = false;
 
 function handleBookmarkCardPointerDown(ev, isbn) {
   if (bmMultiSelectMode) return;
-  if (ev.target.closest('button')) return;
+  if (ev.target.closest('button, a, input, select')) return;
   bmLongPressTriggered = false;
   bmLongPressStartX = ev.clientX;
   bmLongPressStartY = ev.clientY;
@@ -993,12 +949,12 @@ function handleBookmarkCardPointerDown(ev, isbn) {
         setTimeout(() => { bmLongPressTriggered = false; }, 350);
     if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
     enterBookmarkMultiSelectMode(String(isbn));
-  }, 480);
+  }, 450);
 }
 
 function handleBookmarkCardPointerMove(ev) {
   if (!bmLongPressTimer) return;
-  if (Math.hypot(ev.clientX - bmLongPressStartX, ev.clientY - bmLongPressStartY) > 8) {
+  if (Math.hypot(ev.clientX - bmLongPressStartX, ev.clientY - bmLongPressStartY) > 12) {
     cancelBookmarkCardLongPress();
   }
 }
@@ -1112,12 +1068,6 @@ function searchBookmarkByIsbn(isbn) {
   executeSearch(cleanTitle);
 }
 
-function moveBookmarkToLibraryByIsbn(isbn) {
-  const b = getBookmarks().find(x => String(x.isbn) === String(isbn));
-  if (!b) return;
-  closeBookmarkModal();
-  openMoveBookmarkToLibraryModal(b);
-}
 
 function openBookmarkMorePopover(ev, isbn, hasOwned) {
   ev.stopPropagation();
@@ -1253,158 +1203,157 @@ function loadBookmarks(shouldEnrich = true) {
     return;
   }
 
-  const _bmFrag = document.createDocumentFragment();
-  filtered.forEach(({ book }) => {
-    const isbnStr = String(book.isbn || '');
-    const isSelected = bmMultiSelectMode && bmSelectedIsbns.has(isbnStr);
-    const ownedMatch = findOwnedMatch(book);
-    const tList = parseBookmarkTags(book.tags);
-    const authorText = formatAuthorText(book.author);
-    const primaryAuthor = String(book.author || '').split(/[,;·/]/)[0]
-      .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
-      .replace(/(지은이|저자|지음|글|그림|옮김|옮긴이)\s*[:：]?/g, '')
-      .trim() || String(book.author || '').trim();
-    const pubYearStr = String(book.pubYear || '').trim();
-    const descText = stripHtmlText(book.description || '');
+  // v218 P0: 북마크 카드 이벤트 위임 (컨테이너 1회 바인딩) + 60권 단위 페이지네이션
+  window._bmHasAnySubject = hasAnySubject;
+  window._bmVisibleLimit = 60;
+  ensureBookmarkContainerDelegation_(container);
+  renderBookmarkSlice_(container, filtered, 0, window._bmVisibleLimit);
 
-    const item = document.createElement('div');
-    item.className = 'bm-card-item' + (bmMultiSelectMode ? ' is-ms-mode' : '') + (isSelected ? ' is-selected' : '');
+  if (shouldEnrich) {
+    enrichMissingBookmarkMeta();
+  }
+}
 
-    item.addEventListener('pointerdown', (e) => handleBookmarkCardPointerDown(e, isbnStr));
-    item.addEventListener('pointermove', (e) => handleBookmarkCardPointerMove(e));
-    item.addEventListener('pointerup', () => cancelBookmarkCardLongPress());
-    item.addEventListener('pointercancel', () => cancelBookmarkCardLongPress());
-    item.addEventListener('contextmenu', (e) => { if (bmMultiSelectMode) e.preventDefault(); });
+function buildBookmarkCardElement_(book) {
+  const isbnStr = String(book.isbn || '');
+  const isSelected = bmMultiSelectMode && bmSelectedIsbns.has(isbnStr);
+  const ownedMatch = findOwnedMatch(book);
+  const tList = parseBookmarkTags(book.tags);
+  const authorText = formatAuthorText(book.author);
+  const primaryAuthor = String(book.author || '').split(/[,;·/]/)[0]
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, '')
+    .replace(/(지은이|저자|지음|글|그림|옮김|옮긴이)\s*[:：]?/g, '')
+    .trim() || String(book.author || '').trim();
+  const pubYearStr = String(book.pubYear || '').trim();
+  const descText = stripHtmlText(book.description || '');
 
-    const ownBadgeHtml = (!bmMultiSelectMode && ownedMatch)
-      ? `<span class="cover-badge ${isOwnedEbook(ownedMatch.owned) ? 'ebook' : 'owned'}">${isOwnedEbook(ownedMatch.owned) ? 'e-book' : '내 서재'}</span>`
-      : '';
-    const checkHtml = bmMultiSelectMode ? `<span class="bm-select-check">✓</span>` : '';
-    const cleanIsbnForAladin = normalizeIsbn(isbnStr);
-    const aladinTitleQ = String(book.title || '').split(' =')[0].split(':')[0].trim() || String(book.title || '');
-    const aladinHref = (cleanIsbnForAladin.length === 10 || cleanIsbnForAladin.length === 13)
-      ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(cleanIsbnForAladin)}`
-      : `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(aladinTitleQ)}&SearchTarget=All&start=h_keyword`;
-    const aladinIconSrc = (typeof EMBEDDED_ICONS !== 'undefined' && EMBEDDED_ICONS.aladin) ? EMBEDDED_ICONS.aladin : '';
-    const aladinBtnHtml = (!bmMultiSelectMode && aladinIconSrc)
-      ? `<a href="${escapeHtml(aladinHref)}" target="_blank" rel="noopener" class="owned-title-store-icon bm-card-aladin-btn" onclick="event.stopPropagation()" title="알라딘에서 보기" aria-label="알라딘에서 보기"><img src="${escapeHtml(aladinIconSrc)}" alt="알라딘"></a>`
-      : '';
-    const moreBtnHtml = !bmMultiSelectMode
-      ? `<button type="button" class="mylib-card-more-btn bm-card-more-btn" title="북마크 메뉴" aria-label="북마크 메뉴">${MORE_ICON_SVG_16}</button>`
-      : '';
-    const authorHtml = primaryAuthor
-      ? `<button type="button" class="bm-card-author-btn" title="${escapeHtml(primaryAuthor)} 저자 검색">${escapeHtml(authorText)}</button>`
-      : `<span>${escapeHtml(authorText)}</span>`;
-    const yearHtml = pubYearStr
-      ? `<span class="bm-card-year-sep"> · ${escapeHtml(formatPubYearText(pubYearStr))}</span>`
-      : '';
-    const descHtml = descText
-      ? `<p class="bm-card-desc" title="터치해서 책 소개 펼치기/접기">${escapeHtml(descText)}</p>`
-      : '';
-    const memoHtml = (book.memo && book.memo.trim())
-      ? `<div class="bm-card-memo">${escapeHtml(book.memo.trim())}</div>`
-      : '';
-    const subjList = parseBookmarkSubjects(book.subject);
-    const subjChipsHtml = subjList.map(s => `<button type="button" class="bm-card-subject-chip" data-bm-subj="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
-    const tagChipsHtml = tList.map(t => `<button type="button" class="bm-card-tag-chip" data-bm-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('');
-    const tagsHtml = (subjChipsHtml || tagChipsHtml)
-      ? `<div class="bm-card-tags">${subjChipsHtml}${tagChipsHtml}</div>`
-      : '';
+  const item = document.createElement('div');
+  item.className = 'bm-card-item' + (bmMultiSelectMode ? ' is-ms-mode' : '') + (isSelected ? ' is-selected' : '');
+  item.dataset.bmIsbn = isbnStr;
+  if (primaryAuthor) item.dataset.bmAuthor = primaryAuthor;
+  item.dataset.bmOwned = ownedMatch ? '1' : '0';
 
-    item.innerHTML = `
-      <div class="bm-card-cover-wrap" title="도서 통합검색">
-        ${checkHtml}
-        ${ownBadgeHtml}
-        <img class="bm-card-cover" src="${escapeHtml(normalizeCoverUrl(book.cover))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=NO_COVER_SVG">
-      </div>
-      <div class="bm-card-body">
-        <div class="bm-card-top">
-          <div style="min-width:0; flex:1;">
-            <p class="bm-card-title" title="${escapeHtml(book.title || '')}">${escapeHtml(book.title || '')}</p>
-            <p class="bm-card-sub">${authorHtml}${yearHtml}${aladinBtnHtml}</p>
-          </div>
-          <div class="bm-card-top-actions">
-            ${moreBtnHtml}
-          </div>
+  const ownBadgeHtml = (!bmMultiSelectMode && ownedMatch)
+    ? `<span class="cover-badge ${isOwnedEbook(ownedMatch.owned) ? 'ebook' : 'owned'}">${isOwnedEbook(ownedMatch.owned) ? 'eBook' : '내 서재'}</span>`
+    : '';
+  const checkHtml = bmMultiSelectMode ? `<span class="bm-select-check">✓</span>` : '';
+  const cleanIsbnForAladin = normalizeIsbn(isbnStr);
+  const aladinTitleQ = String(book.title || '').split(' =')[0].split(':')[0].trim() || String(book.title || '');
+  const aladinHref = (cleanIsbnForAladin.length === 10 || cleanIsbnForAladin.length === 13)
+    ? `https://www.aladin.co.kr/shop/wproduct.aspx?ISBN=${encodeURIComponent(cleanIsbnForAladin)}`
+    : `https://www.aladin.co.kr/m/msearch.aspx?SearchWord=${encodeURIComponent(aladinTitleQ)}&SearchTarget=All&start=h_keyword`;
+  const aladinIconSrc = (typeof EMBEDDED_ICONS !== 'undefined' && EMBEDDED_ICONS.aladin) ? EMBEDDED_ICONS.aladin : '';
+  const aladinBtnHtml = (!bmMultiSelectMode && aladinIconSrc)
+    ? `<a href="${escapeHtml(aladinHref)}" target="_blank" rel="noopener" class="owned-title-store-icon bm-card-aladin-btn" onclick="event.stopPropagation()" title="알라딘에서 보기" aria-label="알라딘에서 보기"><img src="${escapeHtml(aladinIconSrc)}" alt="알라딘"></a>`
+    : '';
+  const moreBtnHtml = !bmMultiSelectMode
+    ? `<button type="button" class="mylib-card-more-btn bm-card-more-btn" title="북마크 메뉴" aria-label="북마크 메뉴">${MORE_ICON_SVG_16}</button>`
+    : '';
+  const authorHtml = primaryAuthor
+    ? `<button type="button" class="bm-card-author-btn" title="${escapeHtml(primaryAuthor)} 저자 검색">${escapeHtml(authorText)}</button>`
+    : `<span>${escapeHtml(authorText)}</span>`;
+  const yearHtml = pubYearStr
+    ? `<span class="bm-card-year-sep"> · ${escapeHtml(formatPubYearText(pubYearStr))}</span>`
+    : '';
+  const descHtml = descText
+    ? `<p class="bm-card-desc" title="터치해서 책 소개 펼치기/접기">${escapeHtml(descText)}</p>`
+    : '';
+  const memoHtml = (book.memo && book.memo.trim())
+    ? `<div class="bm-card-memo">${escapeHtml(book.memo.trim())}</div>`
+    : '';
+  const subjList = parseBookmarkSubjects(book.subject);
+  const subjChipsHtml = subjList.map(s => `<button type="button" class="bm-card-subject-chip" data-bm-subj="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
+  const tagChipsHtml = tList.map(t => `<button type="button" class="bm-card-tag-chip" data-bm-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('');
+  const tagsHtml = (subjChipsHtml || tagChipsHtml)
+    ? `<div class="bm-card-tags">${subjChipsHtml}${tagChipsHtml}</div>`
+    : '';
+
+  item.innerHTML = `
+    <div class="bm-card-cover-wrap" title="도서 통합검색">
+      ${checkHtml}
+      ${ownBadgeHtml}
+      <img class="bm-card-cover" src="${escapeHtml(normalizeCoverUrl(book.cover))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=NO_COVER_SVG">
+    </div>
+    <div class="bm-card-body">
+      <div class="bm-card-top">
+        <div style="min-width:0; flex:1;">
+          <p class="bm-card-title" title="${escapeHtml(book.title || '')}">${escapeHtml(book.title || '')}</p>
+          <p class="bm-card-sub">${authorHtml}${yearHtml}${aladinBtnHtml}</p>
         </div>
-        ${descHtml}
-        ${memoHtml}
-        ${tagsHtml}
+        <div class="bm-card-top-actions">
+          ${moreBtnHtml}
+        </div>
       </div>
-    `;
+      ${descHtml}
+      ${memoHtml}
+      ${tagsHtml}
+    </div>
+  `;
+  return item;
+}
 
-    const coverEl = item.querySelector('.bm-card-cover-wrap');
-    if (coverEl) {
-      coverEl.onclick = (e) => {
-        if (bmMultiSelectMode || bmLongPressTriggered) return;
-        e.stopPropagation();
-        searchBookmarkByIsbn(isbnStr);
-      };
-    }
+function renderBookmarkSlice_(container, filtered, startIdx, endIdx) {
+  const prevBtn = container.querySelector('.bm-load-more-btn');
+  if (prevBtn) prevBtn.remove();
 
-    const titleEl = item.querySelector('.bm-card-title');
-    if (titleEl) {
-      titleEl.onclick = (e) => {
-        if (bmMultiSelectMode || bmLongPressTriggered) return;
-        e.stopPropagation();
-        searchBookmarkByIsbn(isbnStr);
-      };
-    }
+  const _bmFrag = document.createDocumentFragment();
+  const slice = filtered.slice(startIdx, endIdx);
+  slice.forEach(({ book }) => _bmFrag.appendChild(buildBookmarkCardElement_(book)));
 
-    const authorBtn = item.querySelector('.bm-card-author-btn');
-    if (authorBtn && primaryAuthor) {
-      authorBtn.onclick = (e) => {
-        if (bmMultiSelectMode || bmLongPressTriggered) return;
-        e.stopPropagation();
-        searchFollowedAuthorFromBookmark(primaryAuthor);
-      };
-    }
+  if (filtered.length > endIdx) {
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'mylib-load-more bm-load-more-btn';
+    moreBtn.style.gridColumn = '1 / -1';
+    moreBtn.textContent = `북마크 더 보기 (${endIdx} / ${filtered.length}권)`;
+    moreBtn.onclick = () => loadMoreBookmarks();
+    _bmFrag.appendChild(moreBtn);
+  }
+  container.appendChild(_bmFrag);
+}
 
-    const descEl = item.querySelector('.bm-card-desc');
-    if (descEl) {
-      descEl.onclick = (e) => {
-        if (bmMultiSelectMode || bmLongPressTriggered) return;
-        e.stopPropagation();
-        descEl.classList.toggle('is-expanded');
-      };
-    }
+function loadMoreBookmarks() {
+  const container = document.getElementById('bookmarkListContainer');
+  if (!container || !Array.isArray(_bmLastFilteredList)) return;
+  const prevLimit = window._bmVisibleLimit || 60;
+  const nextLimit = prevLimit + 60;
+  window._bmVisibleLimit = nextLimit;
+  renderBookmarkSlice_(container, _bmLastFilteredList, prevLimit, nextLimit);
+}
 
-    const moreBtn = item.querySelector('.bm-card-more-btn');
+function ensureBookmarkContainerDelegation_(container) {
+  if (!container || container.dataset.bmDelegated === '1') return;
+  container.dataset.bmDelegated = '1';
+
+  container.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('.bm-card-item[data-bm-isbn]');
+    if (!card) return;
+    handleBookmarkCardPointerDown(e, card.dataset.bmIsbn || '');
+  });
+  container.addEventListener('pointermove', (e) => handleBookmarkCardPointerMove(e));
+  container.addEventListener('pointerup', () => cancelBookmarkCardLongPress());
+  container.addEventListener('pointercancel', () => cancelBookmarkCardLongPress());
+  container.addEventListener('contextmenu', (e) => {
+    if (bmMultiSelectMode && e.target.closest('.bm-card-item')) e.preventDefault();
+  });
+
+  container.addEventListener('click', (e) => {
+    const card = e.target.closest('.bm-card-item[data-bm-isbn]');
+    if (!card) return;
+    const isbnStr = card.dataset.bmIsbn || '';
+
+    const moreBtn = e.target.closest('.bm-card-more-btn');
     if (moreBtn) {
-      moreBtn.onclick = (e) => openBookmarkMorePopover(e, isbnStr, !!ownedMatch);
+      openBookmarkMorePopover(e, isbnStr, card.dataset.bmOwned === '1');
+      return;
     }
 
-    item.querySelectorAll('.bm-card-subject-chip').forEach(chipBtn => {
-      chipBtn.onclick = (e) => {
-        if (bmMultiSelectMode || bmLongPressTriggered) return;
-        e.stopPropagation();
-        const subj = chipBtn.getAttribute('data-bm-subj');
-        if (subj) selectBookmarkTagFilter(subj);
-      };
-    });
+    if (bmLongPressTriggered) {
+      bmLongPressTriggered = false;
+      return;
+    }
 
-    item.querySelectorAll('.bm-card-tag-chip').forEach(chipBtn => {
-      chipBtn.onclick = (e) => {
-        if (bmMultiSelectMode || bmLongPressTriggered) return;
-        e.stopPropagation();
-        const tag = chipBtn.getAttribute('data-bm-tag');
-        if (!tag) return;
-        if (hasAnySubject) {
-          const inp = document.getElementById('bookmarkSearchInput');
-          if (inp) { inp.value = tag; handleBookmarkSearchInput(); }
-        } else {
-          selectBookmarkTagFilter(tag);
-        }
-      };
-    });
-
-    // 카드 본체 클릭 시 검색 이동 삭제 -> 멀티선택 모드일 때만 선택 토글
-    item.onclick = () => {
-      if (bmLongPressTriggered) {
-        bmLongPressTriggered = false;
-        return;
-      }
-      if (!bmMultiSelectMode) return;
+    if (bmMultiSelectMode) {
       if (bmSelectedIsbns.has(isbnStr)) bmSelectedIsbns.delete(isbnStr);
       else bmSelectedIsbns.add(isbnStr);
       if (bmSelectedIsbns.size === 0) {
@@ -1412,15 +1361,53 @@ function loadBookmarks(shouldEnrich = true) {
         return;
       }
       updateBookmarkMultiSelectBar();
-      item.classList.toggle('is-selected', bmSelectedIsbns.has(isbnStr));
-    };
-    _bmFrag.appendChild(item);
-  });
-  container.appendChild(_bmFrag);
+      card.classList.toggle('is-selected', bmSelectedIsbns.has(isbnStr));
+      return;
+    }
 
-  if (shouldEnrich) {
-    enrichMissingBookmarkMeta();
-  }
+    if (e.target.closest('.bm-card-cover-wrap, .bm-card-title')) {
+      e.stopPropagation();
+      searchBookmarkByIsbn(isbnStr);
+      return;
+    }
+
+    if (e.target.closest('.bm-card-author-btn')) {
+      const primaryAuthor = card.dataset.bmAuthor || '';
+      if (primaryAuthor) {
+        e.stopPropagation();
+        searchFollowedAuthorFromBookmark(primaryAuthor);
+      }
+      return;
+    }
+
+    const descEl = e.target.closest('.bm-card-desc');
+    if (descEl) {
+      e.stopPropagation();
+      descEl.classList.toggle('is-expanded');
+      return;
+    }
+
+    const subjBtn = e.target.closest('.bm-card-subject-chip');
+    if (subjBtn) {
+      e.stopPropagation();
+      const subj = subjBtn.getAttribute('data-bm-subj');
+      if (subj) selectBookmarkTagFilter(subj);
+      return;
+    }
+
+    const tagBtn = e.target.closest('.bm-card-tag-chip');
+    if (tagBtn) {
+      e.stopPropagation();
+      const tag = tagBtn.getAttribute('data-bm-tag');
+      if (!tag) return;
+      if (window._bmHasAnySubject) {
+        const inp = document.getElementById('bookmarkSearchInput');
+        if (inp) { inp.value = tag; handleBookmarkSearchInput(); }
+      } else {
+        selectBookmarkTagFilter(tag);
+      }
+    }
+  });
 }
 
 async function removeBookmark(isbn, skipConfirm = false) {
@@ -1541,10 +1528,6 @@ async function removeBookmark(isbn, skipConfirm = false) {
   renderHomeNewReleaseCard();
 }
 
- function toggleSubscribeSameAuthor() {
-   const btn = document.getElementById('sameAuthorSubBtn');
-   if (btn?.dataset?.author) toggleFollowAuthorByName(btn.dataset.author);
- }
 
  function updateMetaAuthorMiniSubBtn(authorName) {
    const btn = document.getElementById('ownedMetaAuthorSubBtn');
@@ -1563,16 +1546,7 @@ async function removeBookmark(isbn, skipConfirm = false) {
    btn.title = followed ? `${clean} 저자 구독 해제` : `${clean} 저자 신간 알림 구독`;
  }
 
- function toggleFollowMetaAuthor() {
-   const btn = document.getElementById('ownedMetaAuthorSubBtn');
-   const authorName = btn?.dataset?.author || getPrimaryAuthorForModal(document.getElementById('ownedInputAuthor')?.value || '');
-   if (authorName) toggleFollowAuthorByName(authorName);
- }
 
- function toggleFollowModalAuthor() {
-   const btn = document.getElementById('ownedModalFollowBtn');
-   if (btn?.dataset?.author) toggleFollowAuthorByName(btn.dataset.author);
- }
 
  function refreshAllFollowButtonsUI() {
    const sameBtn = document.getElementById('sameAuthorSubBtn');
@@ -2349,23 +2323,6 @@ async function fetchWikiPageByTitle(lang, titleStr) {
   };
 }
 
-async function fetchWikiTitleCandidates(lang, queryStr, limit = 8) {
-  const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent('intitle:' + queryStr)}&gsrlimit=${limit}&prop=pageimages|description|extracts|langlinks&lllang=en&exintro=1&explaintext=1&exsentences=1&piprop=thumbnail&pithumbsize=240&format=json&origin=*`;
-  const res = await fetchWithTimeout(url);
-  if (!res.ok) return [];
-  const data = await res.json();
-  const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-  pages.sort((a, b) => (a.index || 99) - (b.index || 99));
-  return pages
-    .filter(p => p && p.title && isTitleRelevantToQuery(p.title, queryStr))
-    .map(p => ({
-      title: String(p.title),
-      description: String(p.description || p.extract || '').slice(0, 90),
-      photoUrl: p?.thumbnail?.source || '',
-      enTitle: Array.isArray(p?.langlinks) && p.langlinks[0]?.['*'] ? String(p.langlinks[0]['*']) : '',
-      lang
-    }));
-}
 
 async function fetchWikidataAuthorCandidates(queryStr) {
   const isKorean = /[가-힣]/.test(queryStr);
@@ -2776,33 +2733,6 @@ function resetAuthorPhotoToDefault() {
    executeSearch(kw);
  }
 
- function bookmarkNewReleaseBook(idx) {
-   const items = getVisibleNewReleaseItems();
-   const b = items[idx];
-   if (!b) return;
-   const isbn = normalizeIsbn(b.isbn) || ('NEW_' + Date.now());
-   const bookmarks = mergeBookmarksWithMeta(safeReadJson('myBookmarks', []));
-   if (bookmarks.some(x => String(x.isbn) === String(isbn))) {
-     showToast('이미 북마크에 저장된 책입니다.');
-     return;
-   }
-   const newBm = {
-      title: b.title,
-      isbn,
-      cover: normalizeCoverUrl(b.cover),
-      keyword: b.title,
-      author: b.author || b.followedAuthor || '',
-      pubYear: b.pubDate || b.pubYear || '',
-      tags: deriveDefaultBookmarkTag(b.kdc || '', b.title || ''),
-      description: stripHtmlText(b.description || ''),
-      memo: `${b.followedAuthor} 저자 신간`
-    };
-   bookmarks.push(newBm);
-   try { localStorage.setItem('myBookmarks', JSON.stringify(bookmarks)); } catch (e) {}
-   loadBookmarks(false);
-   sendSheetPost({ action: 'add', book: newBm }).catch(() => {});
-   showToast(`'${b.title}' 북마크에 저장했어요.`, 'success');
- }
 
  function renderHomeNewReleaseCard() {
    const card = document.getElementById('homeNewReleaseCard');
@@ -3024,25 +2954,7 @@ function getBookmarkMultiAuthorsList(bookmarks) {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ko'));
 }
 
-function toggleBmFilterDrawer(forceOpen) {
-  const drawer = document.getElementById('bmFilterDrawer');
-  const btn = document.getElementById('bmFilterToggleBtn');
-  if (!drawer) return;
-  const willOpen = typeof forceOpen === 'boolean' ? forceOpen : drawer.classList.contains('hidden');
-  drawer.classList.toggle('hidden', !willOpen);
-  if (btn) {
-    btn.classList.toggle('active', willOpen);
-    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-  }
-  if (willOpen) renderBmFilterDrawerContents();
-}
 
-function resetBmFilters() {
-  bmActiveTagFilter = 'all';
-  bmActiveAuthorFilter = 'all';
-  loadBookmarks(false);
-  renderBmFilterDrawerContents();
-}
 
 function updateBmFilterCountBadge() {
   const badge = document.getElementById('bmFilterCountBadge');

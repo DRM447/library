@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#4A6278">
 
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="styles.css?v=217">
+  <link rel="stylesheet" href="styles.css?v=220">
 </head>
 <body data-tab="home">
   <!-- 동기화 · 오프라인 상태 배너 -->
@@ -88,7 +88,7 @@
       <div class="card">
         <div class="section-title" style="justify-content: space-between; margin-bottom: 10px;">
           <h2 class="home-section-heading"><i data-lucide="sparkles" size="17"></i><span>오늘 뭐 읽지?</span></h2>
-          <button class="owned-chip-btn indigo icon-trash-btn" onclick="pickRandomUnreadBook(true)" title="다시 뽑기" aria-label="다시 뽑기"><i data-lucide="dices" size="15"></i></button>
+          <button type="button" class="owned-chip-btn indigo icon-trash-btn" onclick="pickRandomUnreadBook(true)" title="다시 뽑기" aria-label="다시 뽑기"><i data-lucide="dices" size="15"></i></button>
         </div>
         <div id="homeRandomPickContainer"></div>
       </div>
@@ -126,7 +126,7 @@
               <div id="mainBookCoverObi" class="cover-own-obi hidden"></div>
               <div id="mainBookCoverDoneStamp" class="cover-done-stamp hidden" aria-label="완독"></div>
               <div id="mainBookCoverStopStamp" class="cover-stop-stamp hidden" aria-label="중단"></div>
-              <img id="mainBookCover" src="" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.src=NO_COVER_SVG">
+              <img id="mainBookCover" src="" alt="도서 표지" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.onerror=null;this.src=NO_COVER_SVG">
             </div>
             <div id="mainBookCoverRating" class="mylib-thumb-rating hidden" style="margin-top:6px; font-size:12px; letter-spacing:-0.5px;"></div>
           </div>
@@ -145,7 +145,7 @@
 
         <div id="mainBookMemoBox" class="saved-memo-box hidden">
           <div class="saved-memo-text" id="mainBookMemoText"></div>
-          <button class="saved-memo-edit-btn" onclick="openBookmarkMemoModalForCurrent()">수정</button>
+          <button type="button" class="saved-memo-edit-btn" onclick="openBookmarkMemoModalForCurrent()">수정</button>
         </div>
       </div>
 
@@ -347,7 +347,7 @@
   </div>
 
   <!-- 관심 작가 사진 교체 모달 (위키백과 동명이인 후보 선택 + 직접 업로드) -->
-  <div id="authorPhotoModalOverlay" class="memo-modal-overlay" data-close-fn="closeAuthorPhotoModal">
+  <div id="authorPhotoModalOverlay" class="memo-modal-overlay" data-close-fn="closeAuthorPhotoModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box" style="max-width: 480px;">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:6px;">
         <h3 class="memo-modal-title" id="authorPhotoModalTitle" style="margin:0;">관심 작가 사진 교체</h3>
@@ -384,7 +384,7 @@
 
 
   <!-- 책 표지 교체 모달 (관심 작가 사진 교체와 동일 레이아웃) -->
-  <div id="bookCoverModalOverlay" class="memo-modal-overlay" data-close-fn="closeBookCoverModal">
+  <div id="bookCoverModalOverlay" class="memo-modal-overlay" data-close-fn="closeBookCoverModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box" style="max-width: 480px;">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:6px;">
         <h3 class="memo-modal-title" id="bookCoverModalTitle" style="margin:0;">책 표지 교체</h3>
@@ -418,7 +418,7 @@
   <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
   <!-- 시트 쓰기 PIN 입력 모달 -->
-  <div id="pinPromptModalOverlay" class="memo-modal-overlay" data-close-fn="closePinPromptModal">
+  <div id="pinPromptModalOverlay" class="memo-modal-overlay" data-close-fn="closePinPromptModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box" style="max-width: 360px;">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:6px;">
         <h3 class="memo-modal-title" style="margin:0;">시트 쓰기 PIN 입력</h3>
@@ -434,7 +434,7 @@
   </div>
 
   <!-- ISBN 바코드 스캐너 모달 -->
-  <div id="barcodeModalOverlay" class="memo-modal-overlay" data-close-fn="closeBarcodeScanner">
+  <div id="barcodeModalOverlay" class="memo-modal-overlay" data-close-fn="closeBarcodeScanner" role="dialog" aria-modal="true">
     <div class="memo-modal-box">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:4px;">
         <h3 class="memo-modal-title" style="margin:0;">ISBN 바코드 스캔</h3>
@@ -448,16 +448,16 @@
       <p id="barcodeStatusText" class="scanner-status">카메라를 준비하는 중입니다...</p>
       <div class="mylib-setup-row" style="margin-bottom: 6px;">
         <input type="text" id="manualIsbnInput" class="form-input" inputmode="numeric" placeholder="인식이 안 될 때 ISBN 숫자 직접 입력">
-        <button class="memo-btn memo-btn-save" style="white-space:nowrap;" onclick="submitManualScannedIsbn()">확인</button>
+        <button type="button" class="memo-btn memo-btn-save" style="white-space:nowrap;" onclick="submitManualScannedIsbn()">확인</button>
       </div>
       <div class="memo-modal-actions">
-        <button class="memo-btn memo-btn-cancel" onclick="closeBarcodeScanner()">닫기</button>
+        <button type="button" class="memo-btn memo-btn-cancel" onclick="closeBarcodeScanner()">닫기</button>
       </div>
     </div>
   </div>
 
   <!-- 북마크 수정 모달 -->
-  <div id="memoModalOverlay" class="memo-modal-overlay" data-close-fn="closeMemoModal">
+  <div id="memoModalOverlay" class="memo-modal-overlay" data-close-fn="closeMemoModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:8px;">
         <h3 class="memo-modal-title" id="memoModalTitle" style="margin:0;">북마크 수정</h3>
@@ -644,7 +644,7 @@
   </div>
 
   <!-- 평점별 도서 보기 모달 -->
-  <div id="ratingBreakdownModalOverlay" class="memo-modal-overlay" data-close-fn="closeRatingBreakdownModal">
+  <div id="ratingBreakdownModalOverlay" class="memo-modal-overlay" data-close-fn="closeRatingBreakdownModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box" style="max-width: 520px;">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:6px;">
         <h3 class="memo-modal-title" id="ratingModalTitle" style="margin:0;">평점별 도서 보기</h3>
@@ -664,7 +664,7 @@
   </div>
 
   <!-- 내 서재 기록 추가 / 수정 모달 -->
-  <div id="ownedEditModalOverlay" class="memo-modal-overlay" data-close-fn="closeOwnedEditModal">
+  <div id="ownedEditModalOverlay" class="memo-modal-overlay" data-close-fn="closeOwnedEditModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box">
       <div class="owned-edit-top-bar" style="align-items:center;">
         <h3 class="memo-modal-title" id="ownedEditModalTitle" style="margin:0;">내 서재에 책 추가</h3>
@@ -874,14 +874,14 @@
 
 
       <div class="memo-modal-actions owned-sticky-actions">
-        <button class="memo-btn memo-btn-cancel" onclick="closeOwnedEditModal()">취소</button>
-        <button id="ownedSaveBtn" class="memo-btn memo-btn-save" onclick="saveOwnedBookFromModal()">저장</button>
+        <button type="button" class="memo-btn memo-btn-cancel" onclick="closeOwnedEditModal()">취소</button>
+        <button type="button" id="ownedSaveBtn" class="memo-btn memo-btn-save" onclick="saveOwnedBookFromModal()">저장</button>
       </div>
     </div>
   </div>
 
   <!-- 편집 모달 변경 사항 저장 확인 모달 -->
-  <div id="dirtyConfirmModalOverlay" class="memo-modal-overlay" data-close-fn="cancelDirtyConfirmModal">
+  <div id="dirtyConfirmModalOverlay" class="memo-modal-overlay" data-close-fn="cancelDirtyConfirmModal" role="dialog" aria-modal="true">
     <div class="memo-modal-box" style="max-width: 340px;">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:6px;">
         <h3 class="memo-modal-title" style="margin:0;">변경 사항 저장</h3>
@@ -897,7 +897,7 @@
 
 
   <!-- 공용 커스텀 확인/입력 모달 (네이티브 confirm/prompt 대체) -->
-  <div id="appDialogModalOverlay" class="memo-modal-overlay" data-close-fn="cancelAppDialog">
+  <div id="appDialogModalOverlay" class="memo-modal-overlay" data-close-fn="cancelAppDialog" role="dialog" aria-modal="true">
     <div class="memo-modal-box" style="max-width: 360px;">
       <div class="owned-edit-top-bar" style="align-items:center; margin-bottom:8px;">
         <h3 class="memo-modal-title" id="appDialogTitle" style="margin:0;">확인</h3>
@@ -913,7 +913,7 @@
   </div>
 
   <!-- 앱 설정 및 관리 하단 바텀시트 -->
-  <div id="myLibManageSheetOverlay" class="bottom-sheet-overlay" onclick="if(event.target===this) closeMyLibManageSheet()">
+  <div id="myLibManageSheetOverlay" class="bottom-sheet-overlay" role="dialog" aria-modal="true" data-close-fn="closeMyLibManageSheet">
     <div class="bottom-sheet-box">
       <div class="bottom-sheet-handle"></div>
       <h4 class="bottom-sheet-title">설정 및 관리</h4>
@@ -929,7 +929,7 @@
   </div>
 
   <!-- 공용 태그 전체보기 하단 바텀시트 (북마크 · 내 서재 공통) -->
-  <div id="subjectSheetOverlay" class="bottom-sheet-overlay" onclick="if(event.target===this) closeSubjectSheet()">
+  <div id="subjectSheetOverlay" class="bottom-sheet-overlay" role="dialog" aria-modal="true" data-close-fn="closeSubjectSheet">
     <div class="bottom-sheet-box">
       <div class="bottom-sheet-handle"></div>
       <div class="sheet-header-row">
@@ -941,7 +941,7 @@
   </div>
 
   <!-- 공용 일괄 수정 하단 바텀시트 (내 서재 · 북마크 멀티 선택 공통) -->
-  <div id="batchEditSheetOverlay" class="bottom-sheet-overlay" onclick="if(event.target===this) closeBatchEditSheet()">
+  <div id="batchEditSheetOverlay" class="bottom-sheet-overlay" role="dialog" aria-modal="true" data-close-fn="closeBatchEditSheet">
     <div class="bottom-sheet-box batch-sheet-box">
       <div class="bottom-sheet-handle"></div>
       <div class="sheet-header-row">
@@ -1091,12 +1091,12 @@
     </div>
   </nav>
 
-  <!-- 분리된 JS 모듈 로드 (순서 유지) -->
-  <script src="icons.js?v=217"></script>
-  <script src="api.js?v=217"></script>
-  <script src="library.js?v=217"></script>
-  <script src="search.js?v=217"></script>
-  <script src="bookmark.js?v=217"></script>
-  <script src="app.js?v=217"></script>
+  <!-- 분리된 JS 모듈 로드 (defer로 파싱 블로킹 제거, 선언 순서 보장) -->
+  <script defer src="icons.js?v=220"></script>
+  <script defer src="api.js?v=220"></script>
+  <script defer src="library.js?v=220"></script>
+  <script defer src="search.js?v=220"></script>
+  <script defer src="bookmark.js?v=220"></script>
+  <script defer src="app.js?v=220"></script>
 </body>
 </html>
